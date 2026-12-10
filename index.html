@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas Price is Right</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b3d2e;color:#fff;min-height:100vh}
+button,input{font:inherit;font-size:1.05em;border-radius:12px;border:3px solid transparent;padding:.45em .85em;margin:.15em}
+button{background:#c62828;color:#fff;font-weight:700;cursor:pointer}
+button.alt{background:#2e7d32}
+button.sm{padding:.2em .6em}
+:focus{outline:none;border-color:#ffd54f;box-shadow:0 0 0 4px #ffd54f}
+input{width:6.5em;background:#fff;color:#000}
+input.name{width:8em}
+.hide{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;justify-content:center;margin:.4em 0}
+.muted{opacity:.75}
+#start{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1em;text-align:center;padding:1em}
+#start button{font-size:1.6em;min-width:9em}
+/* TV */
+#tv{padding:2vh 3vw;font-size:2vw;min-height:100vh;display:flex;flex-direction:column}
+#tv header{display:flex;justify-content:space-between;align-items:center}
+#tv h1{margin:0;font-size:1.6em;color:#ffd54f}
+.code{font-size:1.4em;font-weight:800;letter-spacing:.15em;background:#fff;color:#c62828;padding:.1em .5em;border-radius:.3em}
+#board{display:flex;gap:1em;justify-content:center;margin:1vh 0}
+.team{background:#14532d;border-radius:.5em;padding:.3em .8em;text-align:center;min-width:6em}
+.team b{display:block;font-size:1.6em}
+.team.win{background:#ffd54f;color:#000}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;text-align:center}
+#stage svg{width:38vh;height:38vh}
+.price{font-size:3em;font-weight:900;color:#ffd54f}
+.guesses{display:flex;gap:1em;justify-content:center;flex-wrap:wrap}
+.guesses div{background:#14532d;border-radius:.4em;padding:.2em .7em}
+.guesses .win{background:#ffd54f;color:#000}
+.guesses .over{opacity:.6;text-decoration:line-through}
+#tvctl{font-size:.55em;background:rgba(0,0,0,.25);border-radius:.6em;padding:.3em}
+#tvctl .info{display:none}
+/* phone */
+#remote{padding:1em;max-width:30em;margin:0 auto}
+#status{padding:.5em;border-radius:.5em;text-align:center;font-weight:700;background:#7a5a00}
+#status.ok{background:#1b5e20}
+.info{text-align:center;font-size:1.1em;margin:.6em 0}
+.saved{min-width:4.5em;display:inline-block;color:#ffd54f}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style></head>
+<body>
+<div id="start">
+  <h1>🎄 Christmas Price is Right</h1>
+  <button id="goTv" class="alt">📺 This is the TV</button>
+  <button id="goRemote">📱 This is the remote</button>
+</div>
+
+<div id="tv" class="hide">
+  <header><h1>🎄 Christmas Price is Right</h1><div>Code <span class="code" id="tvCode"></span> <span id="tvStatus" class="muted"></span></div></header>
+  <div id="board"></div>
+  <div id="stage"></div>
+  <div id="tvctl"></div>
+</div>
+
+<div id="remote" class="hide">
+  <div id="status">Not connected</div>
+  <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="connect" class="alt">Connect</button></div>
+  <div id="ctl"></div>
+</div>
+<canvas id="fx"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+var PREFIX = 'xmas-pir-2026-';
+var NAMES = ['Elves', 'Reindeer', 'Snowmen', 'Penguins'];
+// Approximate regular Canadian store prices (CAD). Edit freely.
+var ITEMS = [
+  {n: 'Box of 12 candy canes', p: 2.99, svg: '<path d="M70 180V80a28 28 0 0 1 56 0v12" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M70 180V80a28 28 0 0 1 56 0v12" fill="none" stroke="#e53935" stroke-width="20" stroke-dasharray="14 14"/>'},
+  {n: 'Roll of wrapping paper', p: 6.99, svg: '<g transform="rotate(-20 100 100)"><rect x="30" y="75" width="140" height="50" fill="#c62828"/><path d="M50 75v50M80 75v50M110 75v50M140 75v50" stroke="#ffd54f" stroke-width="8"/><ellipse cx="170" cy="100" rx="10" ry="25" fill="#8e0000"/></g>'},
+  {n: 'String of 100 LED lights', p: 19.99, svg: '<path d="M10 60Q55 110 100 60T190 60" fill="none" stroke="#2e7d32" stroke-width="5"/><g><ellipse cx="32" cy="92" rx="9" ry="14" fill="#e53935"/><ellipse cx="55" cy="99" rx="9" ry="14" fill="#ffd54f"/><ellipse cx="78" cy="92" rx="9" ry="14" fill="#42a5f5"/><ellipse cx="122" cy="56" rx="9" ry="14" fill="#66bb6a"/><ellipse cx="145" cy="49" rx="9" ry="14" fill="#e53935"/><ellipse cx="168" cy="56" rx="9" ry="14" fill="#ab47bc"/></g>'},
+  {n: 'Poinsettia plant', p: 9.99, svg: '<path d="M70 140h60l-8 45H78z" fill="#8d6e63"/><g fill="#2e7d32"><ellipse cx="55" cy="125" rx="30" ry="12"/><ellipse cx="145" cy="125" rx="30" ry="12"/></g><g fill="#d32f2f"><ellipse cx="100" cy="65" rx="14" ry="32"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(60 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(120 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(180 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(240 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(300 100 97)"/></g><circle cx="100" cy="97" r="9" fill="#ffd54f"/>'},
+  {n: 'Carton of eggnog (1.89 L)', p: 4.99, svg: '<rect x="60" y="60" width="80" height="125" fill="#fff8e1" stroke="#999" stroke-width="3"/><path d="M60 60l20-30h40l20 30z" fill="#ffecb3" stroke="#999" stroke-width="3"/><rect x="60" y="100" width="80" height="40" fill="#c62828"/><text x="100" y="127" font-size="20" text-anchor="middle" fill="#fff" font-weight="bold">NOG</text>'},
+  {n: 'Box of chocolates', p: 12.99, svg: '<rect x="25" y="55" width="150" height="100" rx="10" fill="#6d4c41"/><g fill="#3e2723" stroke="#ffca28" stroke-width="3"><circle cx="60" cy="85" r="15"/><circle cx="100" cy="85" r="15"/><circle cx="140" cy="85" r="15"/><circle cx="60" cy="125" r="15"/><circle cx="100" cy="125" r="15"/><circle cx="140" cy="125" r="15"/></g>'},
+  {n: 'Ugly Christmas sweater', p: 34.99, svg: '<path d="M60 40h80l40 30-15 30-25-15v95H60V85L35 100 20 70z" fill="#c62828"/><path d="M100 75l25 45H75z" fill="#2e7d32"/><path d="M60 160l10-10 10 10 10-10 10 10 10-10 10 10 10-10 10 10" stroke="#fff" stroke-width="5" fill="none"/>'},
+  {n: 'Gingerbread house kit', p: 14.99, svg: '<rect x="50" y="95" width="100" height="85" fill="#a1662f"/><path d="M35 102L100 40l65 62z" fill="#fff"/><path d="M48 100L100 52l52 48z" fill="#a1662f"/><rect x="88" y="135" width="24" height="45" rx="12" fill="#6d3d14"/><circle cx="70" cy="120" r="8" fill="#e53935"/><circle cx="130" cy="120" r="8" fill="#43a047"/>'},
+  {n: 'Real Christmas tree (6-7 ft)', p: 69.99, svg: '<rect x="90" y="160" width="20" height="30" fill="#6d4c41"/><polygon points="100,30 150,95 125,95 165,160 35,160 75,95 50,95" fill="#2e7d32"/><circle cx="100" cy="30" r="12" fill="#ffd54f"/><g><circle cx="85" cy="80" r="6" fill="#e53935"/><circle cx="115" cy="120" r="6" fill="#42a5f5"/><circle cx="75" cy="140" r="6" fill="#ffd54f"/><circle cx="135" cy="145" r="6" fill="#e53935"/></g>'},
+  {n: 'Tin of hot chocolate mix', p: 5.99, svg: '<path d="M135 100h15a20 20 0 0 1 0 40h-15" fill="none" stroke="#e53935" stroke-width="10"/><rect x="55" y="80" width="80" height="95" rx="12" fill="#e53935"/><ellipse cx="95" cy="82" rx="38" ry="8" fill="#5d4037"/><rect x="78" y="70" width="14" height="12" fill="#fff"/><rect x="98" y="72" width="14" height="12" fill="#fff"/><path d="M80 60c-10-12 10-18 0-30M105 60c-10-12 10-18 0-30" stroke="#ccc" stroke-width="4" fill="none"/>'}
+];
+
+function newState() { return {teams: [{name: NAMES[0], score: 0}, {name: NAMES[1], score: 0}], phase: 'setup', item: 0, guesses: {}, win: {}}; }
+
+// Closest without going over: +1, within $1 +2. Everyone over: closest wins +1. Ties share. Works in cents to dodge float error.
+function score(guesses, price) {
+  var under = [], over = [], k, out = {};
+  for (k in guesses) { var d = Math.round((price - guesses[k]) * 100); (d >= 0 ? under : over).push({i: k, d: Math.abs(d)}); }
+  var pool = under.length ? under : over;
+  if (!pool.length) return out;
+  var best = Math.min.apply(null, pool.map(function (x) { return x.d; }));
+  pool.forEach(function (x) { if (x.d === best) out[x.i] = under.length && x.d <= 100 ? 2 : 1; });
+  return out;
+}
+(function selfCheck() {
+  function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  var ok = eq(score({0: 10, 1: 15}, 12), {0: 1}) && eq(score({0: 11, 1: 20}, 12), {0: 2}) &&
+    eq(score({0: 13, 1: 20}, 12), {0: 1}) && eq(score({0: 10, 1: 10}, 12), {0: 1, 1: 1}) &&
+    eq(score({}, 12), {}) && eq(score({0: 1.99}, 2.99), {0: 2});
+  if (!ok) console.error('score() self-check FAILED');
+})();
+
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function $(id) { return document.getElementById(id); }
+function money(v) { return '$' + Number(v).toFixed(2); }
+
+// ---------- shared host controls (TV fallback panel + phone) ----------
+function ctlHTML(st) {
+  var t = st.teams, h = '', it = ITEMS[st.item];
+  if (st.phase === 'setup') {
+    h += '<div class="info">Set up teams</div><div class="row">Teams: <button class="sm alt" data-c="teams" data-n="2">2</button><button class="sm alt" data-c="teams" data-n="3">3</button><button class="sm alt" data-c="teams" data-n="4">4</button></div><div class="row">';
+    t.forEach(function (x, i) { h += '<input class="name" data-c="name" data-i="' + i + '" value="' + esc(x.name) + '">'; });
+    h += '</div><div class="row"><button data-c="start">Start game ▶</button></div>';
+    return h;
+  }
+  if (st.phase === 'guess' || st.phase === 'reveal') h += '<div class="info">Round ' + (st.item + 1) + '/' + ITEMS.length + ': <b>' + esc(it.n) + '</b>' + (st.phase === 'reveal' ? '<br>Price ' + money(it.p) : '') + '</div>';
+  if (st.phase === 'guess') {
+    t.forEach(function (x, i) { h += '<div class="row">' + esc(x.name) + ' <input data-c="guess" data-i="' + i + '" inputmode="decimal" placeholder="$"><span class="saved" data-saved="' + i + '"></span></div>'; });
+    h += '<div class="row"><button data-c="reveal">Reveal price</button></div>';
+  }
+  if (st.phase === 'reveal') h += '<div class="row"><button data-c="next">' + (st.item + 1 < ITEMS.length ? 'Next item ▶' : 'Final scores ▶') + '</button></div>';
+  if (st.phase === 'over') h += '<div class="info">Game over!</div><div class="row"><button data-c="restart">Play again</button></div>';
+  h += '<div class="row">';
+  t.forEach(function (x, i) { h += '<span>' + esc(x.name) + ' <button class="sm alt" data-c="adj" data-i="' + i + '" data-d="-1">−</button><b data-score="' + i + '"></b><button class="sm alt" data-c="adj" data-i="' + i + '" data-d="1">+</button></span>'; });
+  h += '</div>';
+  if (st.phase !== 'over') h += '<div class="row"><button class="sm alt" data-c="restart" data-confirm="1">New game</button></div>';
+  return h;
+}
+
+function controls(box, st, send) {
+  var key = st.phase + '|' + st.item + '|' + st.teams.length;
+  if (box.key !== key) {
+    box.key = key;
+    box.innerHTML = ctlHTML(st);
+    box.onclick = function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var c = b.getAttribute('data-c');
+      if (b.getAttribute('data-confirm') && !confirm('Start a new game? Scores reset.')) return;
+      if (c === 'reveal') { // tap on Reveal can beat the input's change event, so flush typed guesses first
+        [].forEach.call(box.querySelectorAll('input[data-c=guess]'), function (inp) { if (inp.value !== '') send({c: 'guess', i: +inp.getAttribute('data-i'), v: inp.value}); });
+      }
+      send({c: c, i: +b.getAttribute('data-i'), d: +b.getAttribute('data-d'), n: +b.getAttribute('data-n')});
+    };
+    box.onchange = function (e) {
+      var inp = e.target;
+      if (inp.getAttribute('data-c')) send({c: inp.getAttribute('data-c'), i: +inp.getAttribute('data-i'), v: inp.value});
+    };
+  }
+  st.teams.forEach(function (x, i) {
+    var s = box.querySelector('[data-score="' + i + '"]'); if (s) s.textContent = ' ' + x.score + ' ';
+    var g = box.querySelector('[data-saved="' + i + '"]'); if (g) g.textContent = (i in st.guesses) ? '✓ ' + money(st.guesses[i]) : '';
+  });
+}
+
+// ---------- TV ----------
+var S, conns = [], prevPhase, prevGuessCount = 0;
+
+function save() { try { localStorage.setItem('xmasState', JSON.stringify(S)); } catch (e) {} }
+
+function apply(c) {
+  if (!c || typeof c !== 'object') return;
+  var t = S.teams, i = c.i | 0, tm = (i >= 0 && i < t.length) ? t[i] : null; // phone input is untrusted: index must be a real team
+  switch (c.c) {
+    case 'teams':
+      if (S.phase !== 'setup') return;
+      var n = Math.max(2, Math.min(4, c.n | 0));
+      while (t.length < n) t.push({name: NAMES[t.length], score: 0});
+      t.length = n; break;
+    case 'name': if (!tm) return; tm.name = String(c.v).trim().slice(0, 16) || tm.name; break;
+    case 'start': if (S.phase !== 'setup') return; S.phase = 'guess'; S.item = 0; S.guesses = {}; S.win = {}; t.forEach(function (x) { x.score = 0; }); break;
+    case 'guess':
+      if (S.phase !== 'guess' || !tm) return;
+      var v = parseFloat(String(c.v).replace(/[$,\s]/g, ''));
+      if (isNaN(v) || v < 0) delete S.guesses[i]; else S.guesses[i] = Math.round(v * 100) / 100;
+      break;
+    case 'reveal':
+      if (S.phase !== 'guess') return;
+      S.win = score(S.guesses, ITEMS[S.item].p);
+      for (var k in S.win) t[k].score += S.win[k];
+      S.phase = 'reveal'; break;
+    case 'next':
+      if (S.phase !== 'reveal') return;
+      S.item++; S.guesses = {}; S.win = {};
+      S.phase = S.item >= ITEMS.length ? 'over' : 'guess'; break;
+    case 'adj': if (!tm) return; tm.score += c.d > 0 ? 1 : -1; break;
+    case 'restart': S = newState(); break;
+    default: return;
+  }
+  save(); renderTV(); broadcast();
+}
+
+function renderTV() {
+  var t = S.teams, it = ITEMS[S.item], h = '', best = -1e9;
+  t.forEach(function (x) { if (x.score > best) best = x.score; });
+  $('board').innerHTML = S.phase === 'setup' ? '' : t.map(function (x) {
+    return '<div class="team' + (S.phase === 'over' && x.score === best ? ' win' : '') + '">' + esc(x.name) + '<b>' + x.score + '</b></div>';
+  }).join('');
+  if (S.phase === 'setup') {
+    h = '<div><div style="font-size:1.5em">On your phone open this page, tap <b>remote</b>, enter code</div><div class="price">' + code + '</div><div class="muted">Or use the TV remote below</div></div>';
+  } else if (S.phase === 'over') {
+    h = '<div><div class="price">🏆 ' + t.filter(function (x) { return x.score === best; }).map(function (x) { return esc(x.name); }).join(' & ') + ' win!</div></div>';
+  } else {
+    h = '<svg viewBox="0 0 200 200">' + it.svg + '</svg><div><div class="muted">Round ' + (S.item + 1) + ' of ' + ITEMS.length + '</div><div style="font-size:1.6em;font-weight:800">' + esc(it.n) + '</div>';
+    if (S.phase === 'guess') {
+      h += '<p>Guess the regular price! No going over.</p><div class="guesses">' + t.map(function (x, i) { return '<div>' + esc(x.name) + ': ' + ((i in S.guesses) ? '✓ locked' : '…') + '</div>'; }).join('') + '</div>';
+    } else {
+      var anyUnder = false, k;
+      for (k in S.guesses) if (S.guesses[k] <= it.p) anyUnder = true;
+      h += '<div class="price">' + money(it.p) + '</div><div class="guesses">' + t.map(function (x, i) {
+        if (!(i in S.guesses)) return '<div class="over">' + esc(x.name) + ': no guess</div>';
+        var g = S.guesses[i], cls = S.win[i] ? 'win' : (g > it.p ? 'over' : '');
+        return '<div class="' + cls + '">' + esc(x.name) + ': ' + money(g) + (S.win[i] ? ' +' + S.win[i] : '') + '</div>';
+      }).join('') + '</div>' + (!anyUnder && Object.keys(S.guesses).length ? '<p>Everyone went over, closest wins!</p>' : '');
+    }
+    h += '</div>';
+  }
+  $('stage').innerHTML = h;
+  controls($('tvctl'), S, apply);
+  if (!document.activeElement || document.activeElement === document.body) { var f = $('tvctl').querySelector('button'); if (f) f.focus(); }
+  var n = Object.keys(S.guesses).length;
+  if (S.phase === 'guess' && n > prevGuessCount) blip();
+  if (S.phase === 'reveal' && prevPhase === 'guess') { if (Object.keys(S.win).length) { fanfare(); confetti(); } else buzz(); }
+  if (S.phase === 'over' && prevPhase !== 'over') { fanfare(); confetti(); }
+  prevPhase = S.phase; prevGuessCount = n;
+}
+
+function broadcast() { conns.forEach(function (c) { sendTo(c); }); }
+function sendTo(c, ts) { if (c.open) try { c.send({t: 's', s: S, ts: ts}); } catch (e) {} }
+function dropConn(c) { conns = conns.filter(function (o) { return o !== c; }); tvCount(); }
+function tvCount(msg) { $('tvStatus').textContent = msg || ('📱 ' + conns.length); }
+
+function tvPeer() {
+  tvCount('connecting…');
+  var p = new Peer(PREFIX + code), dead = false;
+  function restart(why, ms) { if (dead) return; dead = true; tvCount('retrying (' + why + ')'); p.destroy(); setTimeout(tvPeer, ms); }
+  p.on('open', function () { tvCount(); });
+  p.on('connection', function (c) {
+    c.last = Date.now();
+    c.on('open', function () {
+      var cid = c.metadata && c.metadata.cid;
+      // Same phone reconnecting (woke from lock, flaky wifi): drop its stale channel so we don't broadcast into it.
+      conns.filter(function (o) { return cid && o.metadata && o.metadata.cid === cid; }).forEach(function (o) { o.close(); dropConn(o); });
+      conns.push(c); tvCount(); sendTo(c);
+    });
+    c.on('data', function (m) {
+      c.last = Date.now();
+      if (m && m.t === 'cmd') apply(m.cmd);
+      else if (m && m.t === 'ping') sendTo(c, m.ts);
+    });
+    c.on('close', function () { dropConn(c); });
+    c.on('error', function () { dropConn(c); });
+  });
+  // Broker websocket dropped: existing phone channels keep working, but new phones can't find us until we re-register.
+  p.on('disconnected', function () { if (!dead) setTimeout(function () { if (!dead && p.disconnected && !p.destroyed) p.reconnect(); }, 3000); });
+  p.on('error', function (e) {
+    // unavailable-id: broker still holds our id from before a reload; wait for it to expire and take it back.
+    if (e.type === 'unavailable-id') restart('code busy', 5000);
+    else if (/network|server-error|socket-error|socket-closed/.test(e.type)) restart(e.type, 4000);
+  });
+}
+
+// ---------- phone ----------
+var pp = null, pc = null, snap = null, lastSeen = 0, rtt = 0, tryAt = 0;
+var cid = localStorage.getItem('xmasCid') || Math.random().toString(36).slice(2);
+localStorage.setItem('xmasCid', cid);
+
+function pStatus(text, ok) { var s = $('status'); s.textContent = text; s.className = ok ? 'ok' : ''; }
+
+function phoneConnect() {
+  if (!code) return;
+  tryAt = Date.now();
+  pStatus('Connecting to ' + code + '…');
+  if (pp && pp.open) return openConn();
+  if (pp) pp.destroy();
+  var p = pp = new Peer();
+  p.on('open', function () { if (p === pp) openConn(); });
+  p.on('error', function (e) {
+    if (p !== pp) return;
+    pStatus(e.type === 'peer-unavailable' ? 'TV ' + code + ' not found. Is the TV page open? Retrying…' : 'Problem: ' + e.type + '. Retrying…');
+  });
+}
+
+function openConn() {
+  if (pc) try { pc.close(); } catch (e) {}
+  var c = pc = pp.connect(PREFIX + code, {reliable: true, metadata: {cid: cid}});
+  c.on('open', function () { if (c === pc) ping(); });
+  c.on('data', function (m) {
+    if (c !== pc || !m || m.t !== 's') return;
+    lastSeen = Date.now();
+    if (m.ts) rtt = lastSeen - m.ts;
+    snap = m.s;
+    pStatus('Connected to ' + code + ' · ' + rtt + ' ms', true);
+    controls($('ctl'), snap, send);
+  });
+  c.on('close', function () { if (c === pc) { pc = null; pStatus('Lost the TV. Reconnecting…'); } });
+}
+
+function ping() { if (pc && pc.open) try { pc.send({t: 'ping', ts: Date.now()}); } catch (e) {} }
+
+function send(cmd) {
+  if (pc && pc.open) { pc.send({t: 'cmd', cmd: cmd}); return; }
+  pStatus('Not connected yet, tap again in a moment'); phoneConnect();
+}
+
+function phoneWatch() {
+  if (document.hidden || !code) return;
+  ping();
+  // No snapshot for 10 s: channel is dead even if PeerJS hasn't noticed (common after iOS lock). Start over.
+  if (Date.now() - lastSeen > 10000 && Date.now() - tryAt > 8000) phoneConnect();
+}
+
+// ---------- sound + confetti ----------
+var ac = null;
+function audio() { if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, start, dur, type) {
+  var a = audio(); if (!a) return;
+  var o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + start;
+  o.type = type || 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.25, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur);
+}
+function blip() { tone(880, 0, 0.12); }
+function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.35); }); }
+function buzz() { tone(110, 0, 0.6, 'sawtooth'); }
+
+function confetti() {
+  var cv = $('fx'), ctx = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, ps = [], end = Date.now() + 3500;
+  var cols = ['#e53935', '#ffd54f', '#43a047', '#42a5f5', '#fff'];
+  for (var i = 0; i < 160; i++) ps.push({x: Math.random() * W, y: -Math.random() * H, v: 2 + Math.random() * 4, s: 6 + Math.random() * 8, c: cols[i % 5], w: Math.random() * 6});
+  (function frame() {
+    ctx.clearRect(0, 0, W, H);
+    if (Date.now() > end) return;
+    ps.forEach(function (p) { p.y += p.v; p.w += 0.1; ctx.fillStyle = p.c; ctx.fillRect(p.x + Math.sin(p.w) * 10, p.y, p.s, p.s * 0.6); });
+    requestAnimationFrame(frame);
+  })();
+}
+
+// ---------- d-pad spatial navigation (TV remotes) ----------
+var DIRS = {37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1]};
+document.addEventListener('keydown', function (e) {
+  audio();
+  var d = DIRS[e.keyCode]; if (!d) return;
+  var els = [].filter.call(document.querySelectorAll('button,input'), function (el) { return el.offsetParent !== null; });
+  var cur = document.activeElement, r0 = (cur && cur !== document.body) ? cur.getBoundingClientRect() : {left: 0, top: 0, width: 0, height: 0};
+  var cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, best = null, bestD = 1e9;
+  els.forEach(function (el) {
+    if (el === cur) return;
+    var r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+    var along = dx * d[0] + dy * d[1], across = Math.abs(dx * d[1] + dy * d[0]);
+    if (along <= 0) return;
+    var dist = along + across * 3; // prefer staying in the same row/column
+    if (dist < bestD) { bestD = dist; best = el; }
+  });
+  if (best) { e.preventDefault(); best.focus(); }
+});
+document.addEventListener('click', audio);
+
+// ---------- boot ----------
+var code = null;
+function randCode() { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ', s = ''; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+
+function startTV() {
+  location.hash = 'tv';
+  $('start').className = 'hide'; $('tv').className = '';
+  code = localStorage.getItem('xmasCode');
+  if (!/^[A-Z]{4}$/.test(code || '')) { code = randCode(); localStorage.setItem('xmasCode', code); } // same code across TV reloads
+  try { S = JSON.parse(localStorage.getItem('xmasState')); } catch (e) {}
+  if (!S || !S.teams || !S.phase) S = newState();
+  prevPhase = S.phase; prevGuessCount = Object.keys(S.guesses).length;
+  $('tvCode').textContent = code;
+  renderTV();
+  if (window.Peer) tvPeer(); else tvCount('phone link unavailable (offline?), use the TV remote');
+  setInterval(function () { // phones ping every 4 s; silent ones are gone
+    conns.filter(function (c) { return Date.now() - c.last > 20000; }).forEach(function (c) { c.close(); dropConn(c); });
+  }, 5000);
+}
+
+function startRemote() {
+  location.hash = 'remote';
+  $('start').className = 'hide'; $('remote').className = '';
+  code = localStorage.getItem('xmasPhoneCode');
+  $('codeIn').value = code || '';
+  $('connect').onclick = function () {
+    var v = $('codeIn').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(v)) { pStatus('Enter the 4-letter code shown on the TV'); return; }
+    code = v; localStorage.setItem('xmasPhoneCode', v); lastSeen = 0; phoneConnect();
+  };
+  if (!window.Peer) { pStatus('Could not load the connection library. Check internet.'); return; }
+  if (code) phoneConnect();
+  setInterval(phoneWatch, 4000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tryAt = 0; phoneWatch(); } });
+}
+
+$('goTv').onclick = startTV;
+$('goRemote').onclick = startRemote;
+if (location.hash === '#tv') startTV();
+else if (location.hash === '#remote') startRemote();
+else $('goTv').focus();
+</script>
+</body></html>
