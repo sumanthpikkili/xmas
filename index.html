@@ -275,20 +275,17 @@ function parseGuess(v) { return parseFloat(String(v).replace(/[$\s]/g, '').repla
 
 function newState() { return {teams: [{name: NAMES[0], score: 0}, {name: NAMES[1], score: 0}], phase: 'setup', item: 0, guesses: {}, win: {}, music: false}; }
 
-// Closest without going over: +1, within $1 +2. Everyone over: closest wins +1. Ties share. Works in cents to dodge float error.
+// Closest guess wins, over or under: +1, or +2 if within $1. Ties share. Works in cents to dodge float error.
 function score(guesses, price) {
-  var under = [], over = [], k, out = {};
-  for (k in guesses) { var d = Math.round((price - guesses[k]) * 100); (d >= 0 ? under : over).push({i: k, d: Math.abs(d)}); }
-  var pool = under.length ? under : over;
-  if (!pool.length) return out;
-  var best = Math.min.apply(null, pool.map(function (x) { return x.d; }));
-  pool.forEach(function (x) { if (x.d === best) out[x.i] = under.length && x.d <= 100 ? 2 : 1; });
+  var out = {}, d = {}, best = Infinity, k;
+  for (k in guesses) { d[k] = Math.abs(Math.round((price - guesses[k]) * 100)); if (d[k] < best) best = d[k]; }
+  for (k in d) if (d[k] === best) out[k] = best <= 100 ? 2 : 1;
   return out;
 }
 (function selfCheck() {
   function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   var ok = eq(score({0: 10, 1: 15}, 12), {0: 1}) && eq(score({0: 11, 1: 20}, 12), {0: 2}) &&
-    eq(score({0: 13, 1: 20}, 12), {0: 1}) && eq(score({0: 10, 1: 10}, 12), {0: 1, 1: 1}) &&
+    eq(score({0: 13, 1: 20}, 12), {0: 2}) && eq(score({0: 3, 1: 2}, 2.97), {0: 2}) && eq(score({0: 13, 1: 11.5}, 12), {1: 2}) && eq(score({0: 15, 1: 8}, 12), {0: 1}) && eq(score({0: 10, 1: 10}, 12), {0: 1, 1: 1}) &&
     eq(score({}, 12), {}) && eq(score({0: 1.99}, 2.99), {0: 2}) && eq(score({0: 2.97, 1: 2}, 2.97), {0: 2}) &&
     parseGuess('2,97') === 2.97 && parseGuess('$1,299') === 1299 && parseGuess(' 4.5 ') === 4.5;
   if (!ok) console.error('score() self-check FAILED');
@@ -549,15 +546,13 @@ function renderTV() {
       h += '<div class="cards">' + t.map(function (x, i) {
         var locked = i in S.guesses;
         return '<div class="card' + (locked ? ' locked' : '') + '" style="border-color:' + COLORS[i] + '">' + esc(x.name) + '<small>' + (locked ? '🔒 Locked in' : '<span class="dots">Thinking</span>') + '</small></div>';
-      }).join('') + '</div><div class="hint">Closest without going over wins · within $1 scores double</div>';
+      }).join('') + '</div><div class="hint">Closest guess wins, over or under · within $1 scores double</div>';
     } else {
-      var anyUnder = false, k;
-      for (k in S.guesses) if (S.guesses[k] <= it.p) anyUnder = true;
       h += '<div class="tag">' + money(it.p) + '</div><div class="results">' + t.map(function (x, i) {
         if (!(i in S.guesses)) return '<div class="res over">' + dot(i) + esc(x.name) + '<b>no guess</b></div>';
-        var g = S.guesses[i], cls = S.win[i] ? 'win' : (g > it.p ? 'over' : '');
-        return '<div class="res ' + cls + '">' + dot(i) + esc(x.name) + (S.win[i] ? ' &nbsp;+' + S.win[i] + (S.win[i] === 2 ? ' 🎯' : '') : (g > it.p ? ' &nbsp;over!' : '')) + '<b>' + money(g) + '</b></div>';
-      }).join('') + '</div>' + (!anyUnder && Object.keys(S.guesses).length ? '<div class="hint">Everyone went over, so the closest wins!</div>' : '');
+        var g = S.guesses[i], cls = S.win[i] ? 'win' : '';
+        return '<div class="res ' + cls + '">' + dot(i) + esc(x.name) + (S.win[i] ? ' &nbsp;+' + S.win[i] + (S.win[i] === 2 ? ' 🎯' : '') : ' &nbsp;<small>off by ' + money(Math.abs(g - it.p)) + '</small>') + '<b>' + money(g) + '</b></div>';
+      }).join('') + '</div>';
     }
     if (ITEMS[S.item + 1]) new Image().src = ITEMS[S.item + 1].img; // preload the next photo
   }
