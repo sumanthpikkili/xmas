@@ -129,6 +129,15 @@ body[data-frozen] #tv{background:rgba(129,212,250,.18)}
 .mgrid .tile{height:19vh}
 .mgrid .face{font-size:11vh}
 .mgrid .back{font-size:6vh}
+/* Emoji Riddles + Zoom Out */
+.emq{font-size:15vh;letter-spacing:2vh;margin:3vh 0 1vh;line-height:1.2}
+.ema{font-size:3.6em!important}
+.ema.pop{color:#ffd54f;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.zoom{width:84vh;height:56vh;margin:0 auto;overflow:hidden;border-radius:2vh;background:#fff;border:1vh solid #fff;box-shadow:0 2vh 5vh rgba(0,0,0,.5)}
+.zin{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.zin img{width:100%;height:100%;object-fit:contain}
+.zin span{font-size:42vh;line-height:1}
+.seg .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%}
 /* Charades */
 .timer{position:relative;width:46vh;height:46vh;margin:2vh auto}
 .timer svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -138,7 +147,7 @@ body[data-frozen] #tv{background:rgba(129,212,250,.18)}
 #chNum{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:16vh;font-weight:900}
 .gotrow{font-size:1.8em}
 .secret{font-size:2em;font-weight:900;text-align:center;background:#fff;color:#0a1a2b;border-radius:14px;padding:.8em .4em;margin:.4em 0 .6em}
-#tvctl .secret{display:none}
+#tvctl .secret,#tvctl .ans{display:none}
 /* ---------- phone ---------- */
 #remote{position:relative;z-index:1;padding:max(1em,env(safe-area-inset-top)) 1em 2em;max-width:30em;margin:0 auto}
 #remote .title{font-size:2.2em;text-align:center;margin:.2em 0 .5em}
@@ -239,6 +248,36 @@ var WORDS_CH = ['Building a snowman', 'Snowball fight', 'Ice skating', 'Sledding
   'Tobogganing', 'Snowmobile', 'Moose', 'Maple syrup', 'Beaver', 'Hide and seek', 'Opening a stuck jar', 'Wearing a paper crown', 'Hugging grandma',
   'Peeking at presents', 'Brushing snow off the car', 'Making a wish'];
 var CH_SECS = 60;
+// Emoji Riddles: c = m(ovie), s(ong), t(hing). Plain emoji only (no joined sequences) so TVs draw them.
+var CAT = {m: '🎬 Movie', s: '🎵 Song', t: '🎁 Christmas thing'};
+var RIDDLES = [
+  {e: '🏠👦✈️😱', a: 'Home Alone', c: 'm'}, {e: '⛄🎩✨', a: 'Frosty the Snowman', c: 's'}, {e: '🦌🔴👃', a: 'Rudolph the Red-Nosed Reindeer', c: 's'},
+  {e: '🔔🔔🔔🛷', a: 'Jingle Bells', c: 's'}, {e: '🌙⭐🤫', a: 'Silent Night', c: 's'}, {e: '🎸🕺🎄', a: "Rockin' Around the Christmas Tree", c: 's'},
+  {e: '💚😠🎄', a: 'The Grinch', c: 'm'}, {e: '🧝📏🗽', a: 'Elf', c: 'm'}, {e: '🚂❄️🎅', a: 'The Polar Express', c: 'm'},
+  {e: '❄️❄️❄️🎶', a: 'Let It Snow', c: 's'}, {e: '🦃🍽️😴', a: 'Food coma after Christmas dinner', c: 't'}, {e: '😊🌍🎶', a: 'Joy to the World', c: 's'},
+  {e: '🐦🐔🕊️💍', a: 'The Twelve Days of Christmas', c: 's'}, {e: '🍪🥛🎅', a: 'Milk and cookies for Santa', c: 't'}, {e: '👀👩💋🎅', a: 'I Saw Mommy Kissing Santa Claus', c: 's'},
+  {e: '👵🦌💥', a: 'Grandma Got Run Over by a Reindeer', c: 's'}, {e: '🧦🧦🔥', a: 'Stockings by the fireplace', c: 't'}, {e: '❄️👸🏰', a: 'Frozen', c: 'm'},
+  {e: '🍪👨🏃', a: 'Gingerbread man', c: 't'}, {e: '👑👑👑⭐🐫', a: 'We Three Kings', c: 's'}, {e: '🏠💡💡💡🤦', a: "Christmas Vacation", c: 'm'},
+  {e: '✉️✏️🎅', a: 'Letter to Santa', c: 't'}, {e: '🎄❤️💔', a: 'Last Christmas', c: 's'}, {e: '🎅➡️🏘️', a: "Santa Claus Is Comin' to Town", c: 's'},
+  {e: '🏒❄️🇨🇦', a: 'Outdoor hockey', c: 't'}, {e: '⛪👼🎺', a: 'Hark! The Herald Angels Sing', c: 's'}, {e: '🌨️🛷🐴', a: 'Sleigh Ride', c: 's'},
+  {e: '🎅🔍📋✅', a: "Santa's naughty or nice list", c: 't'}
+];
+// Zoom Out: the item photos, then the Shadow Guess pictures.
+var ZOOMS = ITEMS.map(function (it) { return {img: it.img, n: it.n, cr: it.cr}; }).concat(SHAPES.map(function (x) {
+  var n = x.n.replace(/^the /, ''); return {e: x.e, n: n.charAt(0).toUpperCase() + n.slice(1)};
+}));
+var ZSECS = 20;
+var Q = {emoji: 'em', zoom: 'zm'}; // shout-and-tap games: phase -> state key
+function qlen() { return S.phase === 'emoji' ? RIDDLES.length : ZOOMS.length; }
+function qnext() {
+  var q = S[Q[S.phase]];
+  if (++q.pos >= q.order.length) { q.order = deck(qlen()); q.pos = 0; }
+  q.k = q.order[q.pos]; q.shown = false; q.round++;
+  if (S.phase === 'zoom') { // start tight on a random spot near the middle
+    var img = !!ZOOMS[q.k].img; q.s = img ? 7 : 12; q.ox = 30 + Math.floor(Math.random() * 40); q.oy = 30 + Math.floor(Math.random() * 40);
+  }
+}
+function qreveal(q) { if (q.shown) return; q.shown = true; fanfare(); confetti(); }
 var KIDP = {find: 'find', count: 'count', freeze: 'fz', shadow: 'sh', mem: 'mem'}; // kids' games (phase -> state key): big on-screen buttons, no team scoreboard
 var WORDS = ['One', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 var TILE = ['rgba(239,83,80,.35)', 'rgba(102,187,106,.35)', 'rgba(66,165,245,.35)', 'rgba(255,202,40,.35)'];
@@ -304,7 +343,7 @@ function ctlHTML(st) {
     h += '<div class="box"><h3>Little kids</h3><button class="wide alt" data-c="find">🃏 Find It</button><button class="wide alt" data-c="count">🔢 Count It</button><button class="wide alt" data-c="dance">💃 Freeze Dance</button><button class="wide alt" data-c="shadow">🌑 Shadow Guess</button><button class="wide alt" data-c="mem">🧠 Memory Match</button></div>';
     h += '<div class="box"><h3>Teams game</h3><div class="seg"><button class="ghost" data-c="teams" data-n="2">2</button><button class="ghost" data-c="teams" data-n="3">3</button><button class="ghost" data-c="teams" data-n="4">4</button></div>';
     t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<input data-c="name" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="16"></div>'; });
-    h += '<button class="wide" data-c="start">💲 Price is Right</button><button class="wide" data-c="charades">🎭 Charades</button></div>';
+    h += '<button class="wide" data-c="start">💲 Price is Right</button><button class="wide" data-c="charades">🎭 Charades</button><button class="wide" data-c="emoji">😀 Emoji Riddles</button><button class="wide" data-c="zoom">🔍 Zoom Out</button></div>';
   } else if (st.phase === 'find') {
     var f = st.find, tg = KIDS[f.items[f.target]];
     h += '<div class="box"><h3>Find It · ⭐ ' + f.stars + '</h3><div class="info">' + (f.found ? '🎉 Found ' : 'Where\'s ') + esc(tg.n) + (f.found ? '!' : '?') + '</div><div class="pgrid">' +
@@ -325,6 +364,12 @@ function ctlHTML(st) {
     h += '<div class="box"><h3>Memory Match · ' + m.moves + ' turns</h3><div class="pgrid m">' +
       m.cards.map(function (k, j) { return '<button data-c="mflip" data-i="' + j + '" class="' + (m.matched[j] ? 't' : m.open.indexOf(j) < 0 ? 'o' : '') + '">' + KIDS[k].e + '</button>'; }).join('') +
       '</div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button><button class="alt" data-c="mnew">New game ▶</button></div></div>';
+  } else if (Q[st.phase]) {
+    var q = st[Q[st.phase]], em = st.phase === 'emoji', ans = em ? RIDDLES[q.k].a : ZOOMS[q.k].n;
+    h += '<div class="box"><h3>' + (em ? 'Emoji Riddles' : 'Zoom Out') + ' · ' + (q.pos + 1) + '/' + (em ? RIDDLES.length : ZOOMS.length) + '</h3><div class="info ans">' + (em ? RIDDLES[q.k].e + '<br>' : '') + 'Answer: <b>' + esc(ans) + '</b></div>' +
+      '<div class="info"><small>' + (q.shown ? 'Revealed. Give a point:' : 'Who got it? (reveals it)') + '</small></div><div class="seg">' +
+      t.map(function (x, i) { return '<button class="ghost" data-c="award" data-i="' + i + '">' + dot(i) + ' ' + esc(x.name) + '</button>'; }).join('') +
+      '</div><div class="tools" style="margin-top:.5em">' + (q.shown ? '' : '<button class="ghost" data-c="qreveal">Nobody · reveal</button>') + '<button class="alt" data-c="qnext">Next ▶</button></div></div>';
   } else if (st.phase === 'charades') {
     var ch = st.ch, tn = esc(t[ch.turn].name);
     if (ch.state === 'ready') h += '<div class="box"><h3>Charades</h3><div class="info">' + dot(ch.turn) + ' <b>' + tn + '</b>, your turn!<br><small>Actor: take the phone, keep it hidden, tap Start.</small></div><button class="wide" data-c="chstart">Start ' + CH_SECS + ' seconds ▶</button></div>';
@@ -351,13 +396,13 @@ function ctlHTML(st) {
     h += '</div>';
   }
   h += '<div class="tools"><button class="ghost" data-c="music" data-music="1"></button><button class="ghost" data-c="fs">⛶ TV full screen</button></div>';
-  if (st.phase === 'guess' || st.phase === 'reveal' || st.phase === 'over' || st.phase === 'charades') h += '<div class="tools" style="margin-top:.5em"><button class="ghost" data-c="lobby">⬅ Back to games</button>' + (st.phase === 'guess' || st.phase === 'reveal' ? '<button class="ghost" data-c="restart" data-confirm="1">New game</button>' : '') + '</div>';
+  if (st.phase !== 'setup' && !KIDP[st.phase]) h += '<div class="tools" style="margin-top:.5em"><button class="ghost" data-c="lobby">⬅ Back to games</button>' + (st.phase === 'guess' || st.phase === 'reveal' ? '<button class="ghost" data-c="restart" data-confirm="1">New game</button>' : '') + '</div>';
   return h;
 }
 
 function controls(box, st, send) {
   var key = st.phase + '|' + st.item + '|' + st.teams.length + (KIDP[st.phase] ? JSON.stringify(st[KIDP[st.phase]]) : '') +
-    (st.phase === 'charades' ? st.ch.state + st.ch.turn + st.ch.word + st.ch.got.length : '');
+    (st.phase === 'charades' ? st.ch.state + st.ch.turn + st.ch.word + st.ch.got.length : '') + (Q[st.phase] ? JSON.stringify(st[Q[st.phase]]) : '');
   if (box.key !== key) {
     box.key = key;
     box.innerHTML = ctlHTML(st);
@@ -447,6 +492,13 @@ function apply(c) {
     case 'freeze': if (S.phase !== 'freeze') return; S.fz.frozen = !S.fz.frozen; break;
     case 'say': prompt(); return;
     case 'lobby': S.phase = 'setup'; break;
+    case 'emoji': case 'zoom':
+      S.phase = c.c;
+      if (!S[Q[c.c]]) S[Q[c.c]] = {order: deck(qlen()), pos: -1, round: 0}; // keep the deck between visits: no repeats
+      qnext(); break;
+    case 'qnext': if (!Q[S.phase]) return; qnext(); break;
+    case 'qreveal': if (!Q[S.phase]) return; qreveal(S[Q[S.phase]]); break;
+    case 'award': if (!Q[S.phase] || !tm) return; tm.score++; if (S[Q[S.phase]].shown) tone(988, 0, 0.15); qreveal(S[Q[S.phase]]); break;
     case 'charades':
       S.phase = 'charades';
       if (!S.ch) S.ch = {turn: 0, order: deck(WORDS_CH.length), pos: -1, got: []};
@@ -530,6 +582,22 @@ function renderTV() {
   } else if (S.phase === 'freeze') {
     h = S.fz.frozen ? '<div class="fz frozen"><div class="big">❄️ FREEZE! ❄️</div><div class="sub">Don\'t move a muscle!</div><button class="alt" data-c="freeze">💃 Dance again</button></div>'
       : '<div class="fz dance"><div class="big">💃 DANCE! 🕺</div><div class="sub">Dance until the music stops!</div><button data-c="freeze">❄️ Freeze!</button></div>';
+  } else if (S.phase === 'emoji') {
+    var r = S.em, ri = RIDDLES[r.k];
+    h = '<div class="find"><div class="round">' + CAT[ri.c] + '</div><div class="emq">' + ri.e + '</div><h2 class="ema' + (r.shown ? ' pop' : '') + '">' + (r.shown ? esc(ri.a) : '? ? ?') + '</h2><div class="stars"><span style="opacity:.6">' + (r.pos + 1) + ' / ' + RIDDLES.length + '</span></div></div>';
+    kidKey = 'emoji|' + r.round;
+    patch = function () { var a = st.querySelector('.ema'); a.innerHTML = r.shown ? esc(ri.a) : '? ? ?'; a.className = 'ema' + (r.shown ? ' pop' : ''); };
+  } else if (S.phase === 'zoom') {
+    var z = S.zm, zi = ZOOMS[z.k];
+    var ztitle = z.shown ? esc(zi.n) + '!' : 'What is it? 🔍', zcr = z.shown && zi.cr ? 'Photo: ' + esc(zi.cr) : '';
+    h = '<div class="find"><h2>' + ztitle + '</h2><div class="zoom"><div class="zin" id="zin" style="transform:scale(' + (z.shown ? 1 : z.s) + ');transform-origin:' + z.ox + '% ' + z.oy + '%">' +
+      (zi.img ? '<img src="' + zi.img + '" alt="">' : '<span>' + zi.e + '</span>') + '</div></div><div class="stars"><small class="zcr">' + zcr + '</small> <span style="opacity:.6">' + (z.pos + 1) + ' / ' + ZOOMS.length + '</span></div></div>';
+    kidKey = 'zoom|' + z.round;
+    patch = function () {
+      var zin = $('zin');
+      if (z.shown) { zin.style.transition = 'transform .7s ease-out'; zin.style.transform = 'scale(1)'; } // snap out from wherever the zoom is
+      st.querySelector('h2').innerHTML = ztitle; st.querySelector('.zcr').innerHTML = zcr;
+    };
   } else if (S.phase === 'charades') {
     var ch = S.ch, tn = esc(t[ch.turn].name);
     if (ch.state === 'ready') h = '<div class="hero"><div class="title" style="font-size:3.5em">🎭 Charades</div><div style="font-size:2.4em;font-weight:900;margin-top:.3em">' + dot(ch.turn) + ' ' + tn + ', you\'re up!</div><div class="hint" style="font-size:1.2em">Actor: grab the phone, keep the word secret, tap Start</div></div>';
@@ -569,9 +637,13 @@ function renderTV() {
   if (S.phase === 'guess' && n > prevGuessCount) blip();
   if (S.phase === 'reveal' && prevPhase === 'guess') { if (Object.keys(S.win).length) { fanfare(); confetti(); } else buzz(); }
   if (S.phase === 'over' && prevPhase !== 'over') { fanfare(); confetti(); }
-  $('tvTitle').textContent = {setup: 'Christmas Party Games', charades: 'Charades', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
+  $('tvTitle').textContent = {setup: 'Christmas Party Games', charades: 'Charades', emoji: 'Emoji Riddles', zoom: 'Zoom Out', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
   if (S.phase === 'freeze' && S.fz.frozen) document.body.setAttribute('data-frozen', '1'); else document.body.removeAttribute('data-frozen');
   kidEffects();
+  if (S.phase === 'zoom' && !S.zm.shown) { // fresh round: start the slow zoom-out once the close-up has painted
+    var zin = $('zin');
+    if (zin && !zin.started) { zin.started = true; setTimeout(function () { zin.style.transition = 'transform ' + ZSECS + 's linear'; zin.style.transform = 'scale(1)'; }, 80); }
+  }
   // Kid holding the TV remote: keep focus on a card or button after the screen redraws.
   if (KIDP[S.phase] && usedRemote && $('gate').className === 'hide') {
     var a = document.activeElement, nx = st.querySelector('[data-focus]');
@@ -839,7 +911,7 @@ function startTV(gesture) {
   prevPhase = S.phase; prevGuessCount = Object.keys(S.guesses).length;
   var ks = S[KIDP[S.phase]];
   if (KIDP[S.phase] && !(ks && (S.phase !== 'find' || ks.open) && (S.phase !== 'shadow' || ks.order))) S.phase = 'setup'; // saved by an older version
-  if (S.phase === 'charades' && !S.ch) S.phase = 'setup';
+  if ((S.phase === 'charades' && !S.ch) || (Q[S.phase] && !S[Q[S.phase]])) S.phase = 'setup';
   $('tvCode').textContent = code; $('tvUrl').textContent = joinUrl();
   renderTV();
   // Full screen and sound both need a button press on the TV itself; a phone tap doesn't count.
