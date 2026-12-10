@@ -1,65 +1,142 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a2b">
 <title>Christmas Price is Right</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800;900&display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b3d2e;color:#fff;min-height:100vh}
-button,input{font:inherit;font-size:1.05em;border-radius:12px;border:3px solid transparent;padding:.45em .85em;margin:.15em}
-button{background:#c62828;color:#fff;font-weight:700;cursor:pointer}
-button.alt{background:#2e7d32}
-button.sm{padding:.2em .6em}
-:focus{outline:none;border-color:#ffd54f;box-shadow:0 0 0 4px #ffd54f}
-input{width:6.5em;background:#fff;color:#000}
-input.name{width:8em}
+html,body{margin:0;height:100%}
+body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;background:radial-gradient(ellipse at top,#1d4a6b 0%,#0a1a2b 60%,#06101c 100%) fixed;font-weight:600}
+button,input{font:inherit;font-weight:800;border-radius:14px;border:3px solid transparent}
+button{background:linear-gradient(180deg,#e53935,#b71c1c);color:#fff;padding:.6em 1.1em;cursor:pointer;box-shadow:0 4px 0 #7f0000}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #7f0000}
+button.alt{background:linear-gradient(180deg,#2e7d32,#1b5e20);box-shadow:0 4px 0 #0d3b10}
+button.ghost{background:rgba(255,255,255,.12);box-shadow:none}
+button.sm{padding:.25em .7em}
+:focus{outline:none;border-color:#ffd54f;box-shadow:0 0 0 5px rgba(255,213,79,.6)}
+input{background:#fff;color:#0a1a2b;padding:.5em .7em;font-size:18px;width:100%}
 .hide{display:none!important}
-.row{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;justify-content:center;margin:.4em 0}
-.muted{opacity:.75}
-#start{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1em;text-align:center;padding:1em}
-#start button{font-size:1.6em;min-width:9em}
-/* TV */
-#tv{padding:2vh 3vw;font-size:2vw;min-height:100vh;display:flex;flex-direction:column}
+.title{font-family:"Mountains of Christmas",Georgia,serif;color:#ffd54f;text-shadow:0 3px 0 #b71c1c,0 0 30px rgba(255,213,79,.35);line-height:1}
+.snow{position:fixed;left:0;right:0;top:-300px;height:calc(100% + 300px);pointer-events:none;z-index:0;
+ background-image:radial-gradient(3px 3px at 40px 60px,#fff,transparent),radial-gradient(2px 2px at 150px 120px,#fff,transparent),radial-gradient(3px 3px at 250px 30px,rgba(255,255,255,.8),transparent),radial-gradient(2px 2px at 90px 220px,#fff,transparent),radial-gradient(2px 2px at 210px 260px,rgba(255,255,255,.7),transparent);
+ background-size:300px 300px;animation:fall 14s linear infinite;opacity:.7}
+@keyframes fall{to{transform:translateY(300px)}}
+canvas{position:fixed;left:0;top:0;pointer-events:none;z-index:20}
+
+/* start screen */
+#start{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:1.2em;text-align:center;padding:1em}
+#start .title{font-size:3.2em}
+#start button{font-size:1.4em;min-width:12em}
+
+/* ---------- TV ---------- */
+#tv{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;padding:3vh 4vw;font-size:2.6vh;overflow:hidden}
 #tv header{display:flex;justify-content:space-between;align-items:center}
-#tv h1{margin:0;font-size:1.6em;color:#ffd54f}
-.code{font-size:1.4em;font-weight:800;letter-spacing:.15em;background:#fff;color:#c62828;padding:.1em .5em;border-radius:.3em}
-#board{display:flex;gap:1em;justify-content:center;margin:1vh 0}
-.team{background:#14532d;border-radius:.5em;padding:.3em .8em;text-align:center;min-width:6em}
-.team b{display:block;font-size:1.6em}
-.team.win{background:#ffd54f;color:#000}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;text-align:center}
-#stage svg{width:38vh;height:38vh}
-.price{font-size:3em;font-weight:900;color:#ffd54f}
-.guesses{display:flex;gap:1em;justify-content:center;flex-wrap:wrap}
-.guesses div{background:#14532d;border-radius:.4em;padding:.2em .7em}
-.guesses .win{background:#ffd54f;color:#000}
-.guesses .over{opacity:.6;text-decoration:line-through}
-#tvctl{font-size:.55em;background:rgba(0,0,0,.25);border-radius:.6em;padding:.3em}
-#tvctl .info{display:none}
-/* phone */
-#remote{padding:1em;max-width:30em;margin:0 auto}
-#status{padding:.5em;border-radius:.5em;text-align:center;font-weight:700;background:#7a5a00}
-#status.ok{background:#1b5e20}
-.info{text-align:center;font-size:1.1em;margin:.6em 0}
-.saved{min-width:4.5em;display:inline-block;color:#ffd54f}
-canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+#tv header .title{font-size:2.6em}
+[data-phase=setup] #tv header .title{visibility:hidden}
+.join{background:rgba(255,255,255,.1);border-radius:99px;padding:.4em 1em;display:flex;align-items:center;gap:.6em}
+.code{background:#fff;color:#b71c1c;font-weight:900;letter-spacing:.15em;padding:.05em .45em;border-radius:.3em}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.item{display:flex;align-items:center;gap:5vw;width:100%}
+.photo{position:relative;margin:0;background:#fff;padding:1.2vh 1.2vh 4vh;border-radius:6px;transform:rotate(-2.5deg);box-shadow:0 2vh 5vh rgba(0,0,0,.55);flex:0 0 auto;animation:drop .6s ease-out}
+.photo img{display:block;width:62vh;height:48vh;object-fit:contain;border-radius:3px;background:#fff}
+.photo figcaption{position:absolute;left:0;right:0;bottom:.9vh;color:#777;font-size:.55em;text-align:center}
+.store{position:absolute;top:-2vh;right:-2vh;color:#fff;font-weight:900;padding:.35em .9em;border-radius:99px;transform:rotate(6deg);box-shadow:0 .6vh 1.2vh rgba(0,0,0,.4);font-size:1.1em}
+@keyframes drop{from{transform:rotate(-8deg) translateY(-6vh);opacity:0}}
+.side{flex:1;min-width:0}
+.round{display:inline-block;background:rgba(255,255,255,.12);padding:.2em .8em;border-radius:99px;font-size:.9em;letter-spacing:.05em;text-transform:uppercase}
+.side h2{font-size:2.6em;margin:.25em 0 .1em;line-height:1.05;font-weight:900}
+.where{font-size:1.2em;opacity:.85;margin-bottom:1em}
+.cards{display:flex;flex-wrap:wrap;gap:1em}
+.card{background:rgba(255,255,255,.08);border-left:.4em solid;border-radius:.5em;padding:.5em 1em;min-width:9em}
+.card small{display:block;opacity:.8}
+.card.locked{background:rgba(255,255,255,.18)}
+.dots:after{content:'…';animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.hint{margin-top:1.4em;opacity:.7;font-size:.9em}
+.tag{display:inline-flex;align-items:center;gap:.4em;background:linear-gradient(180deg,#ffe082,#ffc107);color:#3e2723;font-size:3.6em;font-weight:900;padding:.05em .6em .05em .35em;border-radius:.2em .5em .5em .2em;transform:rotate(-4deg);box-shadow:0 1vh 2.5vh rgba(0,0,0,.45);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.tag:before{content:'';width:.22em;height:.22em;border-radius:50%;background:#0a1a2b;box-shadow:inset 0 0 0 .04em #8d6e63}
+@keyframes pop{from{transform:rotate(-30deg) scale(.2);opacity:0}}
+.results{margin-top:1.2em;display:flex;flex-direction:column;gap:.45em}
+.res{display:flex;align-items:center;gap:.7em;background:rgba(255,255,255,.08);border-radius:.5em;padding:.35em .9em;font-size:1.1em}
+.res .dot{width:.8em;height:.8em;border-radius:50%}
+.res b{margin-left:auto}
+.res.win{background:#ffd54f;color:#3e2723}
+.res.over{opacity:.55}
+.res.over b{text-decoration:line-through}
+.hero{text-align:center}
+.hero .title{font-size:6em;margin-bottom:.3em}
+.steps{display:flex;gap:2.5vw;justify-content:center;margin-top:1em}
+.step{background:rgba(255,255,255,.08);border-radius:1em;padding:1em 1.4em;max-width:18em;font-size:1.15em}
+.step i{display:block;font-style:normal;font-size:2em}
+.tiles{display:flex;gap:.25em;justify-content:center;margin-top:.3em}
+.tiles span{background:#fff;color:#b71c1c;font-weight:900;font-size:1.8em;width:1.3em;line-height:1.5;border-radius:.2em;box-shadow:0 .25em 0 #c9c9c9}
+.trophy{font-size:9em;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+#board{display:flex;gap:1.2vw;justify-content:center;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:.6em;background:rgba(0,0,0,.35);border-radius:99px;padding:.3em .4em .3em 1.1em;border:2px solid rgba(255,255,255,.15)}
+.pill b{background:#fff;color:#0a1a2b;border-radius:99px;min-width:2em;text-align:center;font-size:1.3em;padding:0 .4em;font-weight:900}
+/* TV host panel: hidden until a remote key is pressed */
+#tvctl{position:absolute;left:50%;bottom:2vh;transform:translateX(-50%);background:rgba(6,16,28,.95);border:2px solid rgba(255,255,255,.2);border-radius:1em;padding:.6em 1.2em;font-size:.85em;z-index:5;display:none;max-width:92vw}
+.kbd #tvctl{display:flex;gap:1em;align-items:flex-start}
+#tvctl .box{margin:0}
+#tvctl .tools{flex-direction:column}
+#tvctl .thumb,#tvctl .info{display:none}
+#tvctl input{width:7em;font-size:1em;padding:.25em .5em}
+.tvhint{position:absolute;right:2vw;bottom:1vh;opacity:.45;font-size:.7em}
+.kbd .tvhint{display:none}
+#gate{position:absolute;inset:0;z-index:30;background:rgba(6,16,28,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em}
+#gate button{font-size:1.6em}
+
+/* ---------- phone ---------- */
+#remote{position:relative;z-index:1;padding:max(1em,env(safe-area-inset-top)) 1em 2em;max-width:30em;margin:0 auto}
+#remote .title{font-size:2.2em;text-align:center;margin:.2em 0 .5em}
+#status{display:flex;align-items:center;gap:.5em;justify-content:center;padding:.55em;border-radius:99px;background:rgba(255,193,7,.18);color:#ffe082;font-size:.95em}
+#status:before{content:'';width:.6em;height:.6em;border-radius:50%;background:#ffc107}
+#status.ok{background:rgba(76,175,80,.18);color:#a5d6a7}
+#status.ok:before{background:#4caf50}
+.join-row{display:flex;gap:.5em;margin:.8em 0}
+.join-row input{text-transform:uppercase;letter-spacing:.3em;text-align:center}
+.box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:1em;margin:.8em 0}
+.box h3{margin:0 0 .6em;font-size:1em;opacity:.7;text-transform:uppercase;letter-spacing:.06em}
+.thumb{display:flex;gap:.8em;align-items:center}
+.thumb img{width:84px;height:64px;object-fit:cover;border-radius:10px;background:#ddd}
+.thumb big{display:block;font-size:1.15em;font-weight:900}
+.thumb .p{color:#ffd54f;font-weight:900;font-size:1.3em}
+.grow{display:flex;align-items:center;gap:.6em;margin:.5em 0}
+.grow .dot{width:.9em;height:.9em;border-radius:50%;flex:0 0 auto}
+.grow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow input{width:6em}
+.saved{color:#ffd54f;min-width:3.6em;font-size:.9em;text-align:right;font-weight:900}
+.wide{width:100%;font-size:1.15em;margin-top:.4em}
+.seg{display:flex;gap:.4em}
+.seg button{flex:1}
+.score{display:flex;align-items:center;gap:.4em}
+.score b{min-width:1.8em;text-align:center;font-size:1.2em}
+.tools{display:flex;gap:.5em}
+.tools button{flex:1}
 </style></head>
 <body>
+<div class="snow"></div>
 <div id="start">
-  <h1>🎄 Christmas Price is Right</h1>
+  <div class="title">Christmas<br>Price is Right</div>
   <button id="goTv" class="alt">📺 This is the TV</button>
   <button id="goRemote">📱 This is the remote</button>
 </div>
 
 <div id="tv" class="hide">
-  <header><h1>🎄 Christmas Price is Right</h1><div>Code <span class="code" id="tvCode"></span> <span id="tvStatus" class="muted"></span></div></header>
-  <div id="board"></div>
-  <div id="stage"></div>
+  <header><div class="title">Christmas Price is Right</div>
+    <div class="join">Join <b id="tvUrl"></b> code <span class="code" id="tvCode"></span> <span id="tvStatus"></span> <span id="tvMusic"></span></div></header>
+  <main id="stage"></main>
+  <footer id="board"></footer>
   <div id="tvctl"></div>
+  <div class="tvhint">Press OK on the TV remote for host controls</div>
+  <div id="gate" class="hide"><div class="title" style="font-size:3em">Ready?</div><button id="gateBtn">Press OK to start ▶</button><div style="opacity:.7">Turns on full screen and sound</div></div>
 </div>
 
 <div id="remote" class="hide">
+  <div class="title">Price is Right</div>
   <div id="status">Not connected</div>
-  <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="connect" class="alt">Connect</button></div>
+  <div class="join-row" id="joinRow"><input id="codeIn" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button id="connect" class="alt">Join</button></div>
   <div id="ctl"></div>
 </div>
 <canvas id="fx"></canvas>
@@ -68,21 +145,24 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
 <script>
 var PREFIX = 'xmas-pir-2026-';
 var NAMES = ['Elves', 'Reindeer', 'Snowmen', 'Penguins'];
-// Approximate regular Canadian store prices (CAD). Edit freely.
+var COLORS = ['#e53935', '#43a047', '#1e88e5', '#fdd835'];
+var STORES = {'Walmart': '#0071ce', 'Canadian Tire': '#d71920', 'Home Depot': '#f96302', 'Shoppers Drug Mart': '#cc0033', 'Tim Hortons': '#c8102e'};
+// Prices are estimates of regular (non-sale) Canadian prices. Check and edit before the party.
+// Photos: Wikimedia Commons; cr = credit the licence requires.
 var ITEMS = [
-  {n: 'Box of 12 candy canes', p: 2.99, svg: '<path d="M70 180V80a28 28 0 0 1 56 0v12" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M70 180V80a28 28 0 0 1 56 0v12" fill="none" stroke="#e53935" stroke-width="20" stroke-dasharray="14 14"/>'},
-  {n: 'Roll of wrapping paper', p: 6.99, svg: '<g transform="rotate(-20 100 100)"><rect x="30" y="75" width="140" height="50" fill="#c62828"/><path d="M50 75v50M80 75v50M110 75v50M140 75v50" stroke="#ffd54f" stroke-width="8"/><ellipse cx="170" cy="100" rx="10" ry="25" fill="#8e0000"/></g>'},
-  {n: 'String of 100 LED lights', p: 19.99, svg: '<path d="M10 60Q55 110 100 60T190 60" fill="none" stroke="#2e7d32" stroke-width="5"/><g><ellipse cx="32" cy="92" rx="9" ry="14" fill="#e53935"/><ellipse cx="55" cy="99" rx="9" ry="14" fill="#ffd54f"/><ellipse cx="78" cy="92" rx="9" ry="14" fill="#42a5f5"/><ellipse cx="122" cy="56" rx="9" ry="14" fill="#66bb6a"/><ellipse cx="145" cy="49" rx="9" ry="14" fill="#e53935"/><ellipse cx="168" cy="56" rx="9" ry="14" fill="#ab47bc"/></g>'},
-  {n: 'Poinsettia plant', p: 9.99, svg: '<path d="M70 140h60l-8 45H78z" fill="#8d6e63"/><g fill="#2e7d32"><ellipse cx="55" cy="125" rx="30" ry="12"/><ellipse cx="145" cy="125" rx="30" ry="12"/></g><g fill="#d32f2f"><ellipse cx="100" cy="65" rx="14" ry="32"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(60 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(120 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(180 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(240 100 97)"/><ellipse cx="100" cy="65" rx="14" ry="32" transform="rotate(300 100 97)"/></g><circle cx="100" cy="97" r="9" fill="#ffd54f"/>'},
-  {n: 'Carton of eggnog (1.89 L)', p: 4.99, svg: '<rect x="60" y="60" width="80" height="125" fill="#fff8e1" stroke="#999" stroke-width="3"/><path d="M60 60l20-30h40l20 30z" fill="#ffecb3" stroke="#999" stroke-width="3"/><rect x="60" y="100" width="80" height="40" fill="#c62828"/><text x="100" y="127" font-size="20" text-anchor="middle" fill="#fff" font-weight="bold">NOG</text>'},
-  {n: 'Box of chocolates', p: 12.99, svg: '<rect x="25" y="55" width="150" height="100" rx="10" fill="#6d4c41"/><g fill="#3e2723" stroke="#ffca28" stroke-width="3"><circle cx="60" cy="85" r="15"/><circle cx="100" cy="85" r="15"/><circle cx="140" cy="85" r="15"/><circle cx="60" cy="125" r="15"/><circle cx="100" cy="125" r="15"/><circle cx="140" cy="125" r="15"/></g>'},
-  {n: 'Ugly Christmas sweater', p: 34.99, svg: '<path d="M60 40h80l40 30-15 30-25-15v95H60V85L35 100 20 70z" fill="#c62828"/><path d="M100 75l25 45H75z" fill="#2e7d32"/><path d="M60 160l10-10 10 10 10-10 10 10 10-10 10 10 10-10 10 10" stroke="#fff" stroke-width="5" fill="none"/>'},
-  {n: 'Gingerbread house kit', p: 14.99, svg: '<rect x="50" y="95" width="100" height="85" fill="#a1662f"/><path d="M35 102L100 40l65 62z" fill="#fff"/><path d="M48 100L100 52l52 48z" fill="#a1662f"/><rect x="88" y="135" width="24" height="45" rx="12" fill="#6d3d14"/><circle cx="70" cy="120" r="8" fill="#e53935"/><circle cx="130" cy="120" r="8" fill="#43a047"/>'},
-  {n: 'Real Christmas tree (6-7 ft)', p: 69.99, svg: '<rect x="90" y="160" width="20" height="30" fill="#6d4c41"/><polygon points="100,30 150,95 125,95 165,160 35,160 75,95 50,95" fill="#2e7d32"/><circle cx="100" cy="30" r="12" fill="#ffd54f"/><g><circle cx="85" cy="80" r="6" fill="#e53935"/><circle cx="115" cy="120" r="6" fill="#42a5f5"/><circle cx="75" cy="140" r="6" fill="#ffd54f"/><circle cx="135" cy="145" r="6" fill="#e53935"/></g>'},
-  {n: 'Tin of hot chocolate mix', p: 5.99, svg: '<path d="M135 100h15a20 20 0 0 1 0 40h-15" fill="none" stroke="#e53935" stroke-width="10"/><rect x="55" y="80" width="80" height="95" rx="12" fill="#e53935"/><ellipse cx="95" cy="82" rx="38" ry="8" fill="#5d4037"/><rect x="78" y="70" width="14" height="12" fill="#fff"/><rect x="98" y="72" width="14" height="12" fill="#fff"/><path d="M80 60c-10-12 10-18 0-30M105 60c-10-12 10-18 0-30" stroke="#ccc" stroke-width="4" fill="none"/>'}
+  {n: 'Candy canes, box of 12', s: 'Walmart', p: 2.97, img: 'img/01.jpg', cr: ''},
+  {n: 'Christmas gift wrap, 3 rolls', s: 'Walmart', p: 9.97, img: 'img/02.jpg', cr: ''},
+  {n: 'Snow shovel', s: 'Canadian Tire', p: 29.99, img: 'img/03.jpg', cr: ''},
+  {n: 'Poinsettia, 6-inch pot', s: 'Home Depot', p: 9.98, img: 'img/04.jpg', cr: ''},
+  {n: 'Eggnog, 1.89 L carton', s: 'Walmart', p: 4.97, img: 'img/05.jpg', cr: 'Wheeler Cowperthwaite, CC BY 2.0'},
+  {n: 'Large hot chocolate', s: 'Tim Hortons', p: 2.69, img: 'img/06.jpg', cr: ''},
+  {n: 'Ugly Christmas sweater', s: 'Walmart', p: 24.97, img: 'img/07.jpg', cr: 'TheUglySweaterShop.com, CC BY 2.0'},
+  {n: 'Gingerbread house kit', s: 'Walmart', p: 12.97, img: 'img/08.jpg', cr: 'Thegreatmutata, CC BY 4.0'},
+  {n: 'Real Christmas tree, 6-7 ft', s: 'Home Depot', p: 69.98, img: 'img/09.jpg', cr: ''},
+  {n: 'Box of fine chocolates', s: 'Shoppers Drug Mart', p: 24.99, img: 'img/10.jpg', cr: 'M0tty, CC BY-SA 3.0'}
 ];
 
-function newState() { return {teams: [{name: NAMES[0], score: 0}, {name: NAMES[1], score: 0}], phase: 'setup', item: 0, guesses: {}, win: {}}; }
+function newState() { return {teams: [{name: NAMES[0], score: 0}, {name: NAMES[1], score: 0}], phase: 'setup', item: 0, guesses: {}, win: {}, music: false}; }
 
 // Closest without going over: +1, within $1 +2. Everyone over: closest wins +1. Ties share. Works in cents to dodge float error.
 function score(guesses, price) {
@@ -105,27 +185,35 @@ function score(guesses, price) {
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function $(id) { return document.getElementById(id); }
 function money(v) { return '$' + Number(v).toFixed(2); }
+function dot(i) { return '<span class="dot" style="background:' + COLORS[i] + '"></span>'; }
+function storeBadge(s) { return '<span class="store" style="background:' + (STORES[s] || '#555') + '">' + esc(s) + '</span>'; }
 
-// ---------- shared host controls (TV fallback panel + phone) ----------
+// ---------- shared host controls (phone + TV fallback panel) ----------
 function ctlHTML(st) {
   var t = st.teams, h = '', it = ITEMS[st.item];
   if (st.phase === 'setup') {
-    h += '<div class="info">Set up teams</div><div class="row">Teams: <button class="sm alt" data-c="teams" data-n="2">2</button><button class="sm alt" data-c="teams" data-n="3">3</button><button class="sm alt" data-c="teams" data-n="4">4</button></div><div class="row">';
-    t.forEach(function (x, i) { h += '<input class="name" data-c="name" data-i="' + i + '" value="' + esc(x.name) + '">'; });
-    h += '</div><div class="row"><button data-c="start">Start game ▶</button></div>';
-    return h;
+    h += '<div class="box"><h3>Teams</h3><div class="seg"><button class="ghost" data-c="teams" data-n="2">2</button><button class="ghost" data-c="teams" data-n="3">3</button><button class="ghost" data-c="teams" data-n="4">4</button></div>';
+    t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<input data-c="name" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="16"></div>'; });
+    h += '<button class="wide" data-c="start">Start game ▶</button></div>';
+  } else if (st.phase === 'over') {
+    h += '<div class="box"><h3>Game over</h3><button class="wide" data-c="restart">Play again</button></div>';
+  } else {
+    h += '<div class="box"><h3>Round ' + (st.item + 1) + ' of ' + ITEMS.length + '</h3><div class="thumb"><img src="' + it.img + '" alt=""><div><big>' + esc(it.n) + '</big>' + esc(it.s) +
+      (st.phase === 'reveal' ? ' · <span class="p">' + money(it.p) + '</span>' : '') + '</div></div><div class="info"></div>';
+    if (st.phase === 'guess') {
+      t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<span class="nm">' + esc(x.name) + '</span><input data-c="guess" data-i="' + i + '" inputmode="decimal" placeholder="$0.00"><span class="saved" data-saved="' + i + '"></span></div>'; });
+      h += '<button class="wide" data-c="reveal">Reveal price 🎁</button>';
+    } else {
+      h += '<button class="wide alt" data-c="next">' + (st.item + 1 < ITEMS.length ? 'Next item ▶' : 'Final scores 🏆') + '</button>';
+    }
+    h += '</div>';
   }
-  if (st.phase === 'guess' || st.phase === 'reveal') h += '<div class="info">Round ' + (st.item + 1) + '/' + ITEMS.length + ': <b>' + esc(it.n) + '</b>' + (st.phase === 'reveal' ? '<br>Price ' + money(it.p) : '') + '</div>';
-  if (st.phase === 'guess') {
-    t.forEach(function (x, i) { h += '<div class="row">' + esc(x.name) + ' <input data-c="guess" data-i="' + i + '" inputmode="decimal" placeholder="$"><span class="saved" data-saved="' + i + '"></span></div>'; });
-    h += '<div class="row"><button data-c="reveal">Reveal price</button></div>';
+  if (st.phase !== 'setup') {
+    h += '<div class="box"><h3>Scores</h3>';
+    t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<span class="nm">' + esc(x.name) + '</span><span class="score"><button class="sm ghost" data-c="adj" data-i="' + i + '" data-d="-1">−</button><b data-score="' + i + '"></b><button class="sm ghost" data-c="adj" data-i="' + i + '" data-d="1">+</button></span></div>'; });
+    h += '</div>';
   }
-  if (st.phase === 'reveal') h += '<div class="row"><button data-c="next">' + (st.item + 1 < ITEMS.length ? 'Next item ▶' : 'Final scores ▶') + '</button></div>';
-  if (st.phase === 'over') h += '<div class="info">Game over!</div><div class="row"><button data-c="restart">Play again</button></div>';
-  h += '<div class="row">';
-  t.forEach(function (x, i) { h += '<span>' + esc(x.name) + ' <button class="sm alt" data-c="adj" data-i="' + i + '" data-d="-1">−</button><b data-score="' + i + '"></b><button class="sm alt" data-c="adj" data-i="' + i + '" data-d="1">+</button></span>'; });
-  h += '</div>';
-  if (st.phase !== 'over') h += '<div class="row"><button class="sm alt" data-c="restart" data-confirm="1">New game</button></div>';
+  h += '<div class="tools"><button class="ghost" data-c="music" data-music="1"></button>' + (st.phase !== 'setup' && st.phase !== 'over' ? '<button class="ghost" data-c="restart" data-confirm="1">New game</button>' : '') + '</div>';
   return h;
 }
 
@@ -136,7 +224,7 @@ function controls(box, st, send) {
     box.innerHTML = ctlHTML(st);
     box.onclick = function (e) {
       var b = e.target.closest('button');
-      if (!b) return;
+      if (!b || !b.getAttribute('data-c')) return;
       var c = b.getAttribute('data-c');
       if (b.getAttribute('data-confirm') && !confirm('Start a new game? Scores reset.')) return;
       if (c === 'reveal') { // tap on Reveal can beat the input's change event, so flush typed guesses first
@@ -150,9 +238,10 @@ function controls(box, st, send) {
     };
   }
   st.teams.forEach(function (x, i) {
-    var s = box.querySelector('[data-score="' + i + '"]'); if (s) s.textContent = ' ' + x.score + ' ';
+    var s = box.querySelector('[data-score="' + i + '"]'); if (s) s.textContent = x.score;
     var g = box.querySelector('[data-saved="' + i + '"]'); if (g) g.textContent = (i in st.guesses) ? '✓ ' + money(st.guesses[i]) : '';
   });
+  var m = box.querySelector('[data-music]'); if (m) m.textContent = st.music ? '🎵 Music: on' : '🔇 Music: off';
 }
 
 // ---------- TV ----------
@@ -186,6 +275,7 @@ function apply(c) {
       S.item++; S.guesses = {}; S.win = {};
       S.phase = S.item >= ITEMS.length ? 'over' : 'guess'; break;
     case 'adj': if (!tm) return; tm.score += c.d > 0 ? 1 : -1; break;
+    case 'music': S.music = !S.music; break;
     case 'restart': S = newState(); break;
     default: return;
   }
@@ -193,39 +283,53 @@ function apply(c) {
 }
 
 function renderTV() {
-  var t = S.teams, it = ITEMS[S.item], h = '', best = -1e9;
+  var t = S.teams, it = ITEMS[S.item], h = '', best = -1e9, fig;
   t.forEach(function (x) { if (x.score > best) best = x.score; });
-  $('board').innerHTML = S.phase === 'setup' ? '' : t.map(function (x) {
-    return '<div class="team' + (S.phase === 'over' && x.score === best ? ' win' : '') + '">' + esc(x.name) + '<b>' + x.score + '</b></div>';
+  $('board').innerHTML = S.phase === 'setup' ? '' : t.map(function (x, i) {
+    return '<div class="pill">' + dot(i) + ' ' + esc(x.name) + (S.phase !== 'guess' && x.score === best && best > 0 ? ' ⭐' : '') + '<b>' + x.score + '</b></div>';
   }).join('');
   if (S.phase === 'setup') {
-    h = '<div><div style="font-size:1.5em">On your phone open this page, tap <b>remote</b>, enter code</div><div class="price">' + code + '</div><div class="muted">Or use the TV remote below</div></div>';
+    h = '<div class="hero"><div class="title">Christmas<br>Price is Right</div><div class="steps">' +
+      '<div class="step"><i>📱</i>On a phone, open<br><b>' + esc(joinUrl()) + '</b></div>' +
+      '<div class="step"><i>👆</i>Tap<br><b>This is the remote</b></div>' +
+      '<div class="step"><i>🔑</i>Enter the code<div class="tiles">' + code.split('').map(function (ch) { return '<span>' + ch + '</span>'; }).join('') + '</div></div></div></div>';
   } else if (S.phase === 'over') {
-    h = '<div><div class="price">🏆 ' + t.filter(function (x) { return x.score === best; }).map(function (x) { return esc(x.name); }).join(' & ') + ' win!</div></div>';
+    h = '<div class="hero"><div class="trophy">🏆</div><div class="title" style="font-size:4.5em">' + t.filter(function (x) { return x.score === best; }).map(function (x) { return esc(x.name); }).join(' & ') + ' win!</div></div>';
   } else {
-    h = '<svg viewBox="0 0 200 200">' + it.svg + '</svg><div><div class="muted">Round ' + (S.item + 1) + ' of ' + ITEMS.length + '</div><div style="font-size:1.6em;font-weight:800">' + esc(it.n) + '</div>';
+    var fig = '<figure class="photo"><img src="' + it.img + '" alt="">' + storeBadge(it.s) + (it.cr ? '<figcaption>Photo: ' + esc(it.cr) + '</figcaption>' : '') + '</figure>';
+    h = '<div class="round">Round ' + (S.item + 1) + ' of ' + ITEMS.length + '</div><h2>' + esc(it.n) + '</h2><div class="where">Regular price at <b>' + esc(it.s) + '</b></div>';
     if (S.phase === 'guess') {
-      h += '<p>Guess the regular price! No going over.</p><div class="guesses">' + t.map(function (x, i) { return '<div>' + esc(x.name) + ': ' + ((i in S.guesses) ? '✓ locked' : '…') + '</div>'; }).join('') + '</div>';
+      h += '<div class="cards">' + t.map(function (x, i) {
+        var locked = i in S.guesses;
+        return '<div class="card' + (locked ? ' locked' : '') + '" style="border-color:' + COLORS[i] + '">' + esc(x.name) + '<small>' + (locked ? '🔒 Locked in' : '<span class="dots">Thinking</span>') + '</small></div>';
+      }).join('') + '</div><div class="hint">Closest without going over wins · within $1 scores double</div>';
     } else {
       var anyUnder = false, k;
       for (k in S.guesses) if (S.guesses[k] <= it.p) anyUnder = true;
-      h += '<div class="price">' + money(it.p) + '</div><div class="guesses">' + t.map(function (x, i) {
-        if (!(i in S.guesses)) return '<div class="over">' + esc(x.name) + ': no guess</div>';
+      h += '<div class="tag">' + money(it.p) + '</div><div class="results">' + t.map(function (x, i) {
+        if (!(i in S.guesses)) return '<div class="res over">' + dot(i) + esc(x.name) + '<b>no guess</b></div>';
         var g = S.guesses[i], cls = S.win[i] ? 'win' : (g > it.p ? 'over' : '');
-        return '<div class="' + cls + '">' + esc(x.name) + ': ' + money(g) + (S.win[i] ? ' +' + S.win[i] : '') + '</div>';
-      }).join('') + '</div>' + (!anyUnder && Object.keys(S.guesses).length ? '<p>Everyone went over, closest wins!</p>' : '');
+        return '<div class="res ' + cls + '">' + dot(i) + esc(x.name) + (S.win[i] ? ' &nbsp;+' + S.win[i] + (S.win[i] === 2 ? ' 🎯' : '') : (g > it.p ? ' &nbsp;over!' : '')) + '<b>' + money(g) + '</b></div>';
+      }).join('') + '</div>' + (!anyUnder && Object.keys(S.guesses).length ? '<div class="hint">Everyone went over, so the closest wins!</div>' : '');
     }
-    h += '</div>';
+    if (ITEMS[S.item + 1]) new Image().src = ITEMS[S.item + 1].img; // preload the next photo
   }
-  $('stage').innerHTML = h;
+  // Rebuild only when the screen changes, so a locked-in guess doesn't replay the photo/price animations.
+  var key = S.phase + '|' + S.item, st = $('stage');
+  if (fig === undefined) { st.key = ''; st.innerHTML = h; }
+  else if (st.key !== key) { st.key = key; st.innerHTML = '<div class="item">' + fig + '<div class="side">' + h + '</div></div>'; }
+  else st.querySelector('.side').innerHTML = h;
+  document.body.setAttribute('data-phase', S.phase);
+  $('tvMusic').textContent = S.music ? '🎵' : '';
   controls($('tvctl'), S, apply);
-  if (!document.activeElement || document.activeElement === document.body) { var f = $('tvctl').querySelector('button'); if (f) f.focus(); }
   var n = Object.keys(S.guesses).length;
   if (S.phase === 'guess' && n > prevGuessCount) blip();
   if (S.phase === 'reveal' && prevPhase === 'guess') { if (Object.keys(S.win).length) { fanfare(); confetti(); } else buzz(); }
   if (S.phase === 'over' && prevPhase !== 'over') { fanfare(); confetti(); }
   prevPhase = S.phase; prevGuessCount = n;
 }
+
+function joinUrl() { return (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, ''); }
 
 function broadcast() { conns.forEach(function (c) { sendTo(c); }); }
 function sendTo(c, ts) { if (c.open) try { c.send({t: 's', s: S, ts: ts}); } catch (e) {} }
@@ -267,7 +371,7 @@ var pp = null, pc = null, snap = null, lastSeen = 0, rtt = 0, tryAt = 0;
 var cid = localStorage.getItem('xmasCid') || Math.random().toString(36).slice(2);
 localStorage.setItem('xmasCid', cid);
 
-function pStatus(text, ok) { var s = $('status'); s.textContent = text; s.className = ok ? 'ok' : ''; }
+function pStatus(text, ok) { var s = $('status'); s.textContent = text; s.className = ok ? 'ok' : ''; if (!ok) $('joinRow').className = 'join-row'; }
 
 function phoneConnect() {
   if (!code) return;
@@ -292,7 +396,7 @@ function openConn() {
     lastSeen = Date.now();
     if (m.ts) rtt = lastSeen - m.ts;
     snap = m.s;
-    pStatus('Connected to ' + code + ' · ' + rtt + ' ms', true);
+    pStatus('Connected to TV ' + code + ' · ' + rtt + ' ms', true); $('joinRow').className = 'join-row hide';
     controls($('ctl'), snap, send);
   });
   c.on('close', function () { if (c === pc) { pc = null; pStatus('Lost the TV. Reconnecting…'); } });
@@ -312,19 +416,46 @@ function phoneWatch() {
   if (Date.now() - lastSeen > 10000 && Date.now() - tryAt > 8000) phoneConnect();
 }
 
-// ---------- sound + confetti ----------
+// ---------- sound, music, confetti ----------
 var ac = null;
 function audio() { if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
-function tone(f, start, dur, type) {
+function tone(f, start, dur, type, vol) {
   var a = audio(); if (!a) return;
   var o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + start;
   o.type = type || 'triangle'; o.frequency.value = f;
-  g.gain.setValueAtTime(0.25, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  g.gain.setValueAtTime(vol || 0.25, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur);
 }
 function blip() { tone(880, 0, 0.12); }
 function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.35); }); }
 function buzz() { tone(110, 0, 0.6, 'sawtooth'); }
+
+// Public-domain carols as "note/beats". Played as a soft music box on the TV.
+var SONGS = [
+  'E4/1 E4/1 E4/2 E4/1 E4/1 E4/2 E4/1 G4/1 C4/1.5 D4/.5 E4/4 F4/1 F4/1 F4/1.5 F4/.5 F4/1 E4/1 E4/1 E4/.5 E4/.5 E4/1 D4/1 D4/1 E4/1 D4/2 G4/2 ' +
+  'E4/1 E4/1 E4/2 E4/1 E4/1 E4/2 E4/1 G4/1 C4/1.5 D4/.5 E4/4 F4/1 F4/1 F4/1.5 F4/.5 F4/1 E4/1 E4/1 E4/.5 E4/.5 G4/1 G4/1 F4/1 D4/1 C4/4',
+  'G4/1.5 F4/.5 E4/1 D4/1 C4/1 D4/1 E4/1 C4/1 D4/.5 E4/.5 F4/.5 D4/.5 E4/1.5 D4/.5 C4/1 B3/1 C4/2 ' +
+  'G4/1.5 F4/.5 E4/1 D4/1 C4/1 D4/1 E4/1 C4/1 D4/.5 E4/.5 F4/.5 D4/.5 E4/1.5 D4/.5 C4/1 B3/1 C4/2',
+  'G4/1 C5/1 C5/.5 D5/.5 C5/.5 B4/.5 A4/1 A4/1 A4/1 D5/1 D5/.5 E5/.5 D5/.5 C5/.5 B4/1 G4/1 G4/1 E5/1 E5/.5 F5/.5 E5/.5 D5/.5 C5/1 A4/1 G4/.5 G4/.5 A4/1 D5/1 B4/1 C5/3'
+].map(function (s) {
+  return s.split(' ').map(function (tok) {
+    var p = tok.split('/'), m = /^([A-G])(#?)(\d)$/.exec(p[0]);
+    var midi = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}[m[1]] + (m[2] ? 1 : 0) + 12 * (+m[3] + 1);
+    return {f: 440 * Math.pow(2, (midi - 69) / 12), d: +p[1]};
+  });
+});
+var BEAT = 0.34, mus = {song: 0, idx: 0, t: 0};
+function musicTick() {
+  if (!S || !S.music || !ac || ac.state !== 'running') { mus.t = 0; return; }
+  if (mus.t < ac.currentTime) mus.t = ac.currentTime + 0.1;
+  while (mus.t < ac.currentTime + 0.8) { // schedule a little ahead so timer jitter on TVs doesn't stutter
+    var song = SONGS[mus.song], n = song[mus.idx];
+    tone(n.f, mus.t - ac.currentTime, Math.max(0.6, n.d * BEAT * 1.6), 'sine', 0.09);
+    tone(n.f * 2, mus.t - ac.currentTime, 0.4, 'sine', 0.025); // bell shimmer
+    mus.t += n.d * BEAT;
+    if (++mus.idx >= song.length) { mus.idx = 0; mus.song = (mus.song + 1) % SONGS.length; mus.t += BEAT * 3; }
+  }
+}
 
 function confetti() {
   var cv = $('fx'), ctx = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, ps = [], end = Date.now() + 3500;
@@ -338,10 +469,21 @@ function confetti() {
   })();
 }
 
+function fullscreen() {
+  var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (f && !document.fullscreenElement && !document.webkitFullscreenElement) try { var r = f.call(d); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+}
+
 // ---------- d-pad spatial navigation (TV remotes) ----------
-var DIRS = {37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1]};
+var DIRS = {37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1]}, kbdTimer;
 document.addEventListener('keydown', function (e) {
   audio();
+  if (S && $('gate').className === 'hide') { // TV: any key shows the host panel; it hides again after 15 s idle
+    var shown = document.body.className === 'kbd';
+    document.body.className = 'kbd';
+    clearTimeout(kbdTimer); kbdTimer = setTimeout(function () { document.body.className = ''; }, 15000);
+    if (!shown) { var f = $('tvctl').querySelector('button'); if (f) f.focus(); e.preventDefault(); return; }
+  }
   var d = DIRS[e.keyCode]; if (!d) return;
   var els = [].filter.call(document.querySelectorAll('button,input'), function (el) { return el.offsetParent !== null; });
   var cur = document.activeElement, r0 = (cur && cur !== document.body) ? cur.getBoundingClientRect() : {left: 0, top: 0, width: 0, height: 0};
@@ -362,7 +504,7 @@ document.addEventListener('click', audio);
 var code = null;
 function randCode() { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ', s = ''; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 
-function startTV() {
+function startTV(gesture) {
   location.hash = 'tv';
   $('start').className = 'hide'; $('tv').className = '';
   code = localStorage.getItem('xmasCode');
@@ -370,12 +512,16 @@ function startTV() {
   try { S = JSON.parse(localStorage.getItem('xmasState')); } catch (e) {}
   if (!S || !S.teams || !S.phase) S = newState();
   prevPhase = S.phase; prevGuessCount = Object.keys(S.guesses).length;
-  $('tvCode').textContent = code;
+  $('tvCode').textContent = code; $('tvUrl').textContent = joinUrl();
   renderTV();
+  // Full screen and sound both need a button press on the TV itself; a phone tap doesn't count.
+  if (gesture === true) { fullscreen(); audio(); }
+  else { $('gate').className = ''; $('gateBtn').focus(); $('gateBtn').onclick = function () { $('gate').className = 'hide'; fullscreen(); audio(); }; }
   if (window.Peer) tvPeer(); else tvCount('phone link unavailable (offline?), use the TV remote');
   setInterval(function () { // phones ping every 4 s; silent ones are gone
     conns.filter(function (c) { return Date.now() - c.last > 20000; }).forEach(function (c) { c.close(); dropConn(c); });
   }, 5000);
+  setInterval(musicTick, 200);
 }
 
 function startRemote() {
@@ -394,7 +540,7 @@ function startRemote() {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tryAt = 0; phoneWatch(); } });
 }
 
-$('goTv').onclick = startTV;
+$('goTv').onclick = function () { startTV(true); };
 $('goRemote').onclick = startRemote;
 if (location.hash === '#tv') startTV();
 else if (location.hash === '#remote') startRemote();
