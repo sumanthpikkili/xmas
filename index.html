@@ -248,19 +248,20 @@ var WORDS_CH = ['Building a snowman', 'Snowball fight', 'Ice skating', 'Sledding
   'Tobogganing', 'Snowmobile', 'Moose', 'Maple syrup', 'Beaver', 'Hide and seek', 'Opening a stuck jar', 'Wearing a paper crown', 'Hugging grandma',
   'Peeking at presents', 'Brushing snow off the car', 'Making a wish'];
 var CH_SECS = 60;
-// Emoji Riddles: c = m(ovie), s(ong), t(hing). Plain emoji only (no joined sequences) so TVs draw them.
+// Emoji Riddles: c = m(ovie), s(ong), t(hing). Each emoji stands for a word of the title (a rebus), never the plot.
 var CAT = {m: '🎬 Movie', s: '🎵 Song', t: '🎁 Christmas thing'};
 var RIDDLES = [
-  {e: '🏠👦✈️😱', a: 'Home Alone', c: 'm'}, {e: '⛄🎩✨', a: 'Frosty the Snowman', c: 's'}, {e: '🦌🔴👃', a: 'Rudolph the Red-Nosed Reindeer', c: 's'},
-  {e: '🔔🔔🔔🛷', a: 'Jingle Bells', c: 's'}, {e: '🌙⭐🤫', a: 'Silent Night', c: 's'}, {e: '🎸🕺🎄', a: "Rockin' Around the Christmas Tree", c: 's'},
-  {e: '💚😠🎄', a: 'The Grinch', c: 'm'}, {e: '🧝📏🗽', a: 'Elf', c: 'm'}, {e: '🚂❄️🎅', a: 'The Polar Express', c: 'm'},
-  {e: '❄️❄️❄️🎶', a: 'Let It Snow', c: 's'}, {e: '🦃🍽️😴', a: 'Food coma after Christmas dinner', c: 't'}, {e: '😊🌍🎶', a: 'Joy to the World', c: 's'},
-  {e: '🐦🐔🕊️💍', a: 'The Twelve Days of Christmas', c: 's'}, {e: '🍪🥛🎅', a: 'Milk and cookies for Santa', c: 't'}, {e: '👀👩💋🎅', a: 'I Saw Mommy Kissing Santa Claus', c: 's'},
-  {e: '👵🦌💥', a: 'Grandma Got Run Over by a Reindeer', c: 's'}, {e: '🧦🧦🔥', a: 'Stockings by the fireplace', c: 't'}, {e: '❄️👸🏰', a: 'Frozen', c: 'm'},
-  {e: '🍪👨🏃', a: 'Gingerbread man', c: 't'}, {e: '👑👑👑⭐🐫', a: 'We Three Kings', c: 's'}, {e: '🏠💡💡💡🤦', a: "Christmas Vacation", c: 'm'},
-  {e: '✉️✏️🎅', a: 'Letter to Santa', c: 't'}, {e: '🎄❤️💔', a: 'Last Christmas', c: 's'}, {e: '🎅➡️🏘️', a: "Santa Claus Is Comin' to Town", c: 's'},
-  {e: '🏒❄️🇨🇦', a: 'Outdoor hockey', c: 't'}, {e: '⛪👼🎺', a: 'Hark! The Herald Angels Sing', c: 's'}, {e: '🌨️🛷🐴', a: 'Sleigh Ride', c: 's'},
-  {e: '🎅🔍📋✅', a: "Santa's naughty or nice list", c: 't'}
+  {e: '🔔🔔', a: 'Jingle Bells', c: 's'}, {e: '❄️⛄', a: 'Frosty the Snowman', c: 's'}, {e: '🤫🌙', a: 'Silent Night', c: 's'},
+  {e: '🌨️🌨️🌨️', a: 'Let It Snow! Let It Snow! Let It Snow!', c: 's'}, {e: '🔴👃🦌', a: 'Rudolph the Red-Nosed Reindeer', c: 's'},
+  {e: '😊🌍', a: 'Joy to the World', c: 's'}, {e: '⚪🎄', a: 'White Christmas', c: 's'}, {e: '🔵🎄', a: 'Blue Christmas', c: 's'},
+  {e: '🔔🎸', a: 'Jingle Bell Rock', c: 's'}, {e: '🎅➡️🏙️', a: "Santa Claus Is Comin' to Town", c: 's'}, {e: '12 📅🎄', a: 'The Twelve Days of Christmas', c: 's'},
+  {e: '🥁👦', a: 'The Little Drummer Boy', c: 's'}, {e: '⭕🎄', a: 'O Christmas Tree', c: 's'}, {e: '⬆️🏠🔝', a: 'Up on the Housetop', c: 's'},
+  {e: '🔚🎄', a: 'Last Christmas', c: 's'}, {e: '🎅👶', a: 'Santa Baby', c: 's'}, {e: '👉🎅', a: 'Here Comes Santa Claus', c: 's'},
+  {e: '🏠☝️', a: 'Home Alone', c: 'm'}, {e: '🥶', a: 'Frozen', c: 'm'}, {e: '🧝', a: 'Elf', c: 'm'}, {e: '🥜🔨', a: 'The Nutcracker', c: 'm'},
+  {e: '🌙⬅️🎄', a: 'The Night Before Christmas', c: 'm'}, {e: '🎄🏖️', a: 'Christmas Vacation', c: 'm'},
+  {e: '🔥🍫', a: 'Hot chocolate', c: 't'}, {e: '❄️⚽', a: 'Snowball', c: 't'}, {e: '❄️👼', a: 'Snow angel', c: 't'}, {e: '🎄🍪', a: 'Christmas cookies', c: 't'},
+  {e: '❄️🐻', a: 'Polar bear', c: 't'}, {e: '🎄💡', a: 'Christmas lights', c: 't'}, {e: '🎅🛷', a: "Santa's sleigh", c: 't'}, {e: '🥛🍪', a: 'Milk and cookies', c: 't'},
+  {e: '🌧️🦌', a: 'Reindeer (rain + deer!)', c: 't'}, {e: '❄️📅', a: 'Snow day', c: 't'}, {e: '😄🎄', a: 'Merry Christmas', c: 't'}
 ];
 // Zoom Out: the item photos, then the Shadow Guess pictures.
 var ZOOMS = ITEMS.map(function (it) { return {img: it.img, n: it.n, cr: it.cr}; }).concat(SHAPES.map(function (x) {
