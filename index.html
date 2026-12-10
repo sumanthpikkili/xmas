@@ -120,6 +120,14 @@ body[data-frozen] #tv{background:rgba(129,212,250,.18)}
 .pgrid button{font-size:2.6em;line-height:1.2;background:rgba(255,255,255,.1);box-shadow:none}
 .pgrid button.t{border-color:#ffd54f;background:rgba(255,213,79,.25)}
 .pgrid button.o{opacity:.35}
+.pgrid.m{grid-template-columns:repeat(4,1fr)}
+.pgrid.m button{font-size:1.7em;padding:.3em}
+.shadow{font-size:40vh;line-height:1.1;filter:brightness(0) drop-shadow(0 0 1.5vh rgba(255,255,255,.9));-webkit-filter:brightness(0) drop-shadow(0 0 1.5vh rgba(255,255,255,.9));transition:filter 1s,-webkit-filter 1s,transform 1s}
+.shadow.lit{filter:none;-webkit-filter:none;transform:scale(1.1)}
+.mgrid{grid-template-columns:repeat(4,1fr);width:125vh;gap:2.2vh}
+.mgrid .tile{height:19vh}
+.mgrid .face{font-size:11vh}
+.mgrid .back{font-size:6vh}
 /* ---------- phone ---------- */
 #remote{position:relative;z-index:1;padding:max(1em,env(safe-area-inset-top)) 1em 2em;max-width:30em;margin:0 auto}
 #remote .title{font-size:2.2em;text-align:center;margin:.2em 0 .5em}
@@ -202,7 +210,7 @@ var KIDS = [
   {e: '🐧', n: 'the penguin', pl: 'penguins'}, {e: '🍭', n: 'the lollipop', pl: 'lollipops'}, {e: '🐻', n: 'the teddy bear', pl: 'teddy bears'}, {e: '🚂', n: 'the train', pl: 'trains'},
   {e: '❄️', n: 'the snowflake', pl: 'snowflakes'}, {e: '🎈', n: 'the balloon', pl: 'balloons'}, {e: '🐶', n: 'the puppy', pl: 'puppies'}, {e: '🐱', n: 'the kitty', pl: 'kitties'}
 ];
-var KIDP = {find: 1, count: 1, freeze: 1}; // kids' games: big on-screen buttons, no team scoreboard
+var KIDP = {find: 'find', count: 'count', freeze: 'fz', shadow: 'sh', mem: 'mem'}; // kids' games (phase -> state key): big on-screen buttons, no team scoreboard
 var WORDS = ['One', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 var TILE = ['rgba(239,83,80,.35)', 'rgba(102,187,106,.35)', 'rgba(66,165,245,.35)', 'rgba(255,202,40,.35)'];
 
@@ -212,6 +220,14 @@ function newFind() {
   var t = Math.floor(Math.random() * 4);
   if (pick[t] === f.last) t = (t + 1) % 4; // never ask for the same thing twice in a row
   f.items = pick; f.target = t; f.last = pick[t]; f.found = false; f.open = [false, false, false, false]; f.round++;
+}
+function randKid(not) { var k; do { k = Math.floor(Math.random() * KIDS.length); } while (k === not); return k; }
+function newShadow() { var h = S.sh; h.k = randKid(h.k); h.shown = false; h.round++; }
+function newMem() {
+  var m = S.mem, pool = KIDS.map(function (x, k) { return k; }), cards = [];
+  for (var n = 0; n < 6; n++) { var k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; cards.push(k, k); }
+  for (var i = cards.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = cards[i]; cards[i] = cards[j]; cards[j] = x; } // shuffle
+  m.cards = cards; m.matched = cards.map(function () { return false; }); m.open = []; m.moves = 0; m.done = false; m.round++;
 }
 function newCount() {
   var c = S.count, k;
@@ -249,7 +265,7 @@ function storeBadge(s) { return '<span class="store" style="background:' + (STOR
 function ctlHTML(st) {
   var t = st.teams, h = '', it = ITEMS[st.item];
   if (st.phase === 'setup') {
-    h += '<div class="box"><h3>Little kids</h3><button class="wide alt" data-c="find">🃏 Find It</button><button class="wide alt" data-c="count">🔢 Count It</button><button class="wide alt" data-c="dance">💃 Freeze Dance</button></div>';
+    h += '<div class="box"><h3>Little kids</h3><button class="wide alt" data-c="find">🃏 Find It</button><button class="wide alt" data-c="count">🔢 Count It</button><button class="wide alt" data-c="dance">💃 Freeze Dance</button><button class="wide alt" data-c="shadow">🌑 Shadow Guess</button><button class="wide alt" data-c="mem">🧠 Memory Match</button></div>';
     h += '<div class="box"><h3>Teams game</h3><div class="seg"><button class="ghost" data-c="teams" data-n="2">2</button><button class="ghost" data-c="teams" data-n="3">3</button><button class="ghost" data-c="teams" data-n="4">4</button></div>';
     t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<input data-c="name" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="16"></div>'; });
     h += '<button class="wide" data-c="start">💲 Price is Right</button></div>';
@@ -264,6 +280,15 @@ function ctlHTML(st) {
       (c.shown ? '<button class="alt" data-c="cnext">Next ▶</button>' : '<button data-c="creveal">Count them! 🔢</button>') + '</div></div>';
   } else if (st.phase === 'freeze') {
     h += '<div class="box"><h3>Freeze Dance</h3>' + (st.fz.frozen ? '<button class="wide alt" data-c="freeze">💃 Dance again!</button>' : '<button class="wide" data-c="freeze" style="font-size:1.6em">❄️ FREEZE!</button>') + '</div>';
+  } else if (st.phase === 'shadow') {
+    var sh = st.sh;
+    h += '<div class="box"><h3>Shadow Guess</h3><div class="info">Answer: <b>' + KIDS[sh.k].e + ' ' + esc(KIDS[sh.k].n) + '</b></div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button>' +
+      (sh.shown ? '<button class="alt" data-c="snext">Next ▶</button>' : '<button data-c="sreveal">Reveal ✨</button>') + '</div></div>';
+  } else if (st.phase === 'mem') {
+    var m = st.mem;
+    h += '<div class="box"><h3>Memory Match · ' + m.moves + ' turns</h3><div class="pgrid m">' +
+      m.cards.map(function (k, j) { return '<button data-c="mflip" data-i="' + j + '" class="' + (m.matched[j] ? 't' : m.open.indexOf(j) < 0 ? 'o' : '') + '">' + KIDS[k].e + '</button>'; }).join('') +
+      '</div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button><button class="alt" data-c="mnew">New game ▶</button></div></div>';
   } else if (st.phase === 'over') {
     h += '<div class="box"><h3>Game over</h3><button class="wide" data-c="restart">Play again</button></div>';
   } else {
@@ -289,7 +314,7 @@ function ctlHTML(st) {
 }
 
 function controls(box, st, send) {
-  var key = st.phase + '|' + st.item + '|' + st.teams.length + (KIDP[st.phase] ? JSON.stringify([st.find, st.count, st.fz]) : '');
+  var key = st.phase + '|' + st.item + '|' + st.teams.length + (KIDP[st.phase] ? JSON.stringify(st[KIDP[st.phase]]) : '');
   if (box.key !== key) {
     box.key = key;
     box.innerHTML = ctlHTML(st);
@@ -358,6 +383,24 @@ function apply(c) {
     case 'creveal': if (S.phase !== 'count' || S.count.shown) return; S.count.shown = true; break;
     case 'cnext': if (S.phase !== 'count') return; newCount(); break;
     case 'dance': S.phase = 'freeze'; S.fz = {frozen: false}; break;
+    case 'shadow': S.phase = 'shadow'; S.sh = {round: 0, k: -1}; newShadow(); break;
+    case 'sreveal': if (S.phase !== 'shadow' || S.sh.shown) return; S.sh.shown = true; break;
+    case 'snext': if (S.phase !== 'shadow') return; newShadow(); break;
+    case 'mem': S.phase = 'mem'; S.mem = {round: 0}; newMem(); break;
+    case 'mnew': if (S.phase !== 'mem') return; newMem(); break;
+    case 'mflip':
+      var m = S.mem;
+      if (S.phase !== 'mem' || m.done || i < 0 || i >= m.cards.length || m.matched[i] || m.open.indexOf(i) >= 0) return;
+      if (m.open.length === 2) m.open = []; // tapping on while a miss is still showing flips it back
+      m.open.push(i);
+      if (m.open.length === 2) {
+        m.moves++;
+        var o = m.open[0];
+        if (m.cards[o] === m.cards[i]) { m.matched[o] = m.matched[i] = true; m.lastMatch = m.cards[i]; m.open = []; m.done = m.matched.every(Boolean); }
+        else { var mv = m.moves, mr = m.round; setTimeout(function () { apply({c: 'mhide', n: mv, r: mr}); }, 1600); } // give kids time to see the miss
+      }
+      break;
+    case 'mhide': if (S.phase !== 'mem' || S.mem.open.length !== 2 || S.mem.moves !== c.n || S.mem.round !== c.r) return; S.mem.open = []; break;
     case 'freeze': if (S.phase !== 'freeze') return; S.fz.frozen = !S.fz.frozen; break;
     case 'say': prompt(); return;
     case 'lobby': S.phase = 'setup'; break;
@@ -382,7 +425,7 @@ function renderTV() {
   } else if (S.phase === 'find') {
     var f = S.find, tg = KIDS[f.items[f.target]];
     var title = f.found ? '🎉 You found ' + esc(tg.n) + '!' : 'Where\'s ' + esc(tg.n) + '? Pick a card!';
-    var stars = (f.found ? '<button class="alt" data-c="nextfind">Next ▶</button>' : '') + '⭐ ' + f.stars;
+    var stars = (f.found ? '<button class="alt" data-c="nextfind" data-focus="1">Next ▶</button>' : '') + '⭐ ' + f.stars;
     var cls = function (j) { return 'tile' + (f.open[j] || f.found ? ' up' : '') + (f.found && j === f.target ? ' yes' : ''); };
     h = '<div class="find' + (f.found ? ' found' : '') + '"><h2>' + title + '</h2><div class="fgrid">' +
       f.items.map(function (k, j) { return '<button class="' + cls(j) + '" data-c="pick" data-i="' + j + '"><span class="in"><span class="back">🎄</span><span class="face" style="background:' + TILE[j] + '">' + KIDS[k].e + '</span></span></button>'; }).join('') +
@@ -399,6 +442,26 @@ function renderTV() {
     for (var j = 0; j < c.n; j++) items += '<span class="ci" style="animation-delay:' + (j * 0.7) + 's"><b>' + (j + 1) + '</b>' + ci.e + '</span>';
     h = '<div class="find' + (c.shown ? ' shown' : '') + '"><h2>' + (c.shown ? c.n + ' ' + esc(ci.pl) + '!' : 'How many ' + esc(ci.pl) + '?') + '</h2><div class="cgrid">' + items + '</div><div class="stars">' +
       (c.shown ? '<button class="alt" data-c="cnext">Next ▶</button>' : '<button data-c="creveal">Count them! 🔢</button>') + '</div></div>';
+  } else if (S.phase === 'shadow') {
+    var sh = S.sh, sk = KIDS[sh.k];
+    var stitle = sh.shown ? 'It\'s ' + esc(sk.n) + '!' : 'Who\'s hiding? 🤔';
+    var sbtn = sh.shown ? '<button class="alt" data-c="snext">Next ▶</button>' : '<button data-c="sreveal">Reveal ✨</button>';
+    h = '<div class="find"><h2>' + stitle + '</h2><div class="shadow' + (sh.shown ? ' lit' : '') + '">' + sk.e + '</div><div class="stars">' + sbtn + '</div></div>';
+    kidKey = 'shadow|' + sh.round;
+    patch = function () { st.querySelector('.shadow').className = 'shadow lit'; st.querySelector('h2').innerHTML = stitle; st.querySelector('.stars').innerHTML = sbtn; };
+  } else if (S.phase === 'mem') {
+    var m = S.mem;
+    var mcls = function (j) { return 'tile' + (m.matched[j] || m.open.indexOf(j) >= 0 ? ' up' : '') + (m.matched[j] ? ' yes' : ''); };
+    var mtitle = m.done ? '🎉 All matched in ' + m.moves + ' turns!' : 'Find the matching pairs!';
+    var minfo = m.done ? '<button class="alt" data-c="mnew" data-focus="1">Play again ▶</button>' : 'Turns: ' + m.moves;
+    h = '<div class="find"><h2>' + mtitle + '</h2><div class="fgrid mgrid">' +
+      m.cards.map(function (k, j) { return '<button class="' + mcls(j) + '" data-c="mflip" data-i="' + j + '"><span class="in"><span class="back">🎄</span><span class="face" style="background:' + TILE[j % 4] + '">' + KIDS[k].e + '</span></span></button>'; }).join('') +
+      '</div><div class="stars">' + minfo + '</div></div>';
+    kidKey = 'mem|' + m.round;
+    patch = function () {
+      [].forEach.call(st.querySelectorAll('.tile'), function (b, j) { b.className = mcls(j); });
+      st.querySelector('h2').innerHTML = mtitle; st.querySelector('.stars').innerHTML = minfo;
+    };
   } else if (S.phase === 'freeze') {
     h = S.fz.frozen ? '<div class="fz frozen"><div class="big">❄️ FREEZE! ❄️</div><div class="sub">Don\'t move a muscle!</div><button class="alt" data-c="freeze">💃 Dance again</button></div>'
       : '<div class="fz dance"><div class="big">💃 DANCE! 🕺</div><div class="sub">Dance until the music stops!</div><button data-c="freeze">❄️ Freeze!</button></div>';
@@ -436,13 +499,13 @@ function renderTV() {
   if (S.phase === 'guess' && n > prevGuessCount) blip();
   if (S.phase === 'reveal' && prevPhase === 'guess') { if (Object.keys(S.win).length) { fanfare(); confetti(); } else buzz(); }
   if (S.phase === 'over' && prevPhase !== 'over') { fanfare(); confetti(); }
-  $('tvTitle').textContent = {setup: 'Christmas Party Games', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!'}[S.phase] || 'Christmas Price is Right';
+  $('tvTitle').textContent = {setup: 'Christmas Party Games', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
   if (S.phase === 'freeze' && S.fz.frozen) document.body.setAttribute('data-frozen', '1'); else document.body.removeAttribute('data-frozen');
   kidEffects();
   // Kid holding the TV remote: keep focus on a card or button after the screen redraws.
   if (KIDP[S.phase] && usedRemote && $('gate').className === 'hide') {
-    var a = document.activeElement, nx = st.querySelector('[data-c=nextfind]');
-    if (nx && a && a.className.indexOf('tile') === 0) nx.focus(); // found it: jump to Next
+    var a = document.activeElement, nx = st.querySelector('[data-focus]');
+    if (nx && a && a.className.indexOf('tile') === 0) nx.focus(); // round won: jump to Next / Play again
     else if (!a || a === document.body) { var b = st.querySelector('button'); if (b) b.focus(); }
   }
   prevPhase = S.phase; prevGuessCount = n;
@@ -553,11 +616,15 @@ function say(text) {
 function prompt() {
   if (S.phase === 'find') say("Where's " + KIDS[S.find.items[S.find.target]].n + '? Pick a card!');
   if (S.phase === 'count') say('How many ' + KIDS[S.count.k].pl + '?');
+  if (S.phase === 'shadow') say("Who's hiding?");
+  if (S.phase === 'mem') say('Find the matching pairs!');
 }
 // Sounds and speech when a kids' game changes. prevFind holds the last seen state so each event fires once.
 function kidEffects() {
   var k = S.phase === 'find' ? 'f' + S.find.round + '|' + S.find.open.join() :
-    S.phase === 'count' ? 'c' + S.count.round + '|' + S.count.shown : S.phase === 'freeze' ? 'z' + S.fz.frozen : '';
+    S.phase === 'count' ? 'c' + S.count.round + '|' + S.count.shown : S.phase === 'freeze' ? 'z' + S.fz.frozen :
+    S.phase === 'shadow' ? 's' + S.sh.round + '|' + S.sh.shown :
+    S.phase === 'mem' ? 'm' + S.mem.round + '|' + S.mem.matched.filter(Boolean).length + '|' + S.mem.open.length + '|' + S.mem.moves : '';
   if (k === prevFind) return;
   var was = prevFind; prevFind = k;
   if (S.phase === 'find') {
@@ -571,6 +638,15 @@ function kidEffects() {
     else { say(WORDS.slice(0, c.n).join('... ') + '! ' + c.n + ' ' + KIDS[c.k].pl + '!'); setTimeout(function () { fanfare(); confetti(); }, c.n * 700); }
   } else if (S.phase === 'freeze') {
     if (S.fz.frozen) { stopMusic(); say('Freeze!'); } else if (was) say('Dance!');
+  } else if (S.phase === 'shadow') {
+    if (!S.sh.shown) prompt(); else { fanfare(); confetti(); say("It's " + KIDS[S.sh.k].n + '!'); }
+  } else if (S.phase === 'mem') {
+    var m = S.mem, wp = was.split('|'), nMatched = m.matched.filter(Boolean).length;
+    if (wp[0] !== 'm' + m.round) prompt();
+    else if (m.done) { fanfare(); confetti(); say('You matched them all!'); }
+    else if (nMatched > +wp[1]) { [784, 1047].forEach(function (f, i) { tone(f, i * 0.12, 0.3); }); say('Two ' + KIDS[m.lastMatch].pl + '!'); }
+    else if (m.open.length === 2) { tone(330, 0, 0.15, 'sine'); tone(262, 0.15, 0.2, 'sine'); }
+    else if (m.open.length === 1) blip();
   }
 }
 function blip() { tone(880, 0, 0.12); }
@@ -688,7 +764,7 @@ function startTV(gesture) {
   try { S = JSON.parse(localStorage.getItem('xmasState')); } catch (e) {}
   if (!S || !S.teams || !S.phase) S = newState();
   prevPhase = S.phase; prevGuessCount = Object.keys(S.guesses).length;
-  if (KIDP[S.phase] && !(S.phase === 'find' ? S.find && S.find.open : S.phase === 'count' ? S.count : S.fz)) S.phase = 'setup'; // saved by an older version
+  if (KIDP[S.phase] && !(S[KIDP[S.phase]] && (S.phase !== 'find' || S.find.open))) S.phase = 'setup'; // saved by an older version
   $('tvCode').textContent = code; $('tvUrl').textContent = joinUrl();
   renderTV();
   // Full screen and sound both need a button press on the TV itself; a phone tap doesn't count.
