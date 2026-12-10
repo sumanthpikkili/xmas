@@ -134,7 +134,7 @@ body[data-frozen] #tv{background:rgba(129,212,250,.18)}
 .ema{font-size:3.6em!important}
 .ema.pop{color:#ffd54f;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 .zoom{width:84vh;height:56vh;margin:0 auto;overflow:hidden;border-radius:2vh;background:#fff;border:1vh solid #fff;box-shadow:0 2vh 5vh rgba(0,0,0,.5)}
-.zin{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.zin{transition:transform .15s linear;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .zin img{width:100%;height:100%;object-fit:contain}
 .zin span{font-size:42vh;line-height:1}
 .seg .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%}
@@ -275,10 +275,21 @@ function qnext() {
   if (++q.pos >= q.order.length) { q.order = deck(qlen()); q.pos = 0; }
   q.k = q.order[q.pos]; q.shown = false; q.round++;
   if (S.phase === 'zoom') { // start tight on a random spot near the middle
-    var img = !!ZOOMS[q.k].img; q.s = img ? 7 : 12; q.ox = 30 + Math.floor(Math.random() * 40); q.oy = 30 + Math.floor(Math.random() * 40);
+    var img = !!ZOOMS[q.k].img; q.s = img ? 7 : 12; q.ox = 30 + Math.floor(Math.random() * 40); q.oy = 30 + Math.floor(Math.random() * 40); q.el = 0; q.t0 = Date.now();
   }
 }
-function qreveal(q) { if (q.shown) return; q.shown = true; fanfare(); confetti(); }
+function qreveal(q) { if (q.shown) return; q.shown = true; zstop(q); fanfare(); confetti(); }
+// Zoom clock: el = ms banked while paused, t0 = when it last started (0 = stopped).
+function zEl(z) { return Math.min(ZSECS * 1000, (z.el || 0) + (z.t0 ? Date.now() - z.t0 : 0)); }
+function zstop(z) { if (z.t0) { z.el = zEl(z); z.t0 = 0; } }
+function zScale(z) { return z.shown ? 1 : 1 + (z.s - 1) * (1 - zEl(z) / (ZSECS * 1000)); }
+function zTick() {
+  var z = S && S.phase === 'zoom' && S.zm, zin = $('zin'), n = $('zT');
+  if (!z || z.shown || !zin || !n) return;
+  var left = Math.ceil(ZSECS - zEl(z) / 1000);
+  zin.style.transform = 'scale(' + zScale(z) + ')';
+  n.textContent = z.t0 ? (left > 0 ? '⏱ ' + left + 's' : '⏱ 0s') : '⏸ Stopped · ' + left + 's left';
+}
 var KIDP = {find: 'find', count: 'count', freeze: 'fz', shadow: 'sh', mem: 'mem'}; // kids' games (phase -> state key): big on-screen buttons, no team scoreboard
 var WORDS = ['One', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 var TILE = ['rgba(239,83,80,.35)', 'rgba(102,187,106,.35)', 'rgba(66,165,245,.35)', 'rgba(255,202,40,.35)'];
@@ -370,7 +381,7 @@ function ctlHTML(st) {
     h += '<div class="box"><h3>' + (em ? 'Emoji Riddles' : 'Zoom Out') + ' · ' + (q.pos + 1) + '/' + (em ? RIDDLES.length : ZOOMS.length) + '</h3><div class="info ans">' + (em ? RIDDLES[q.k].e + '<br>' : '') + 'Answer: <b>' + esc(ans) + '</b></div>' +
       '<div class="info"><small>' + (q.shown ? 'Revealed. Give a point:' : 'Who got it? (reveals it)') + '</small></div><div class="seg">' +
       t.map(function (x, i) { return '<button class="ghost" data-c="award" data-i="' + i + '">' + dot(i) + ' ' + esc(x.name) + '</button>'; }).join('') +
-      '</div><div class="tools" style="margin-top:.5em">' + (q.shown ? '' : '<button class="ghost" data-c="qreveal">Nobody · reveal</button>') + '<button class="alt" data-c="qnext">Next ▶</button></div></div>';
+      '</div><div class="tools" style="margin-top:.5em">' + (q.shown ? '' : (em ? '' : '<button class="ghost" data-c="zpause">' + (q.t0 ? '⏸ Stop' : '▶ Resume') + '</button>') + '<button class="ghost" data-c="qreveal">Nobody · reveal</button>') + '<button class="alt" data-c="qnext">Next ▶</button></div></div>';
   } else if (st.phase === 'charades') {
     var ch = st.ch, tn = esc(t[ch.turn].name);
     if (ch.state === 'ready') h += '<div class="box"><h3>Charades</h3><div class="info">' + dot(ch.turn) + ' <b>' + tn + '</b>, your turn!<br><small>Actor: take the phone, keep it hidden, tap Start.</small></div><button class="wide" data-c="chstart">Start ' + CH_SECS + ' seconds ▶</button></div>';
@@ -499,6 +510,7 @@ function apply(c) {
       qnext(); break;
     case 'qnext': if (!Q[S.phase]) return; qnext(); break;
     case 'qreveal': if (!Q[S.phase]) return; qreveal(S[Q[S.phase]]); break;
+    case 'zpause': if (S.phase !== 'zoom' || S.zm.shown) return; if (S.zm.t0) zstop(S.zm); else S.zm.t0 = Date.now(); break;
     case 'award': if (!Q[S.phase] || !tm) return; tm.score++; if (S[Q[S.phase]].shown) tone(988, 0, 0.15); qreveal(S[Q[S.phase]]); break;
     case 'charades':
       S.phase = 'charades';
@@ -591,13 +603,13 @@ function renderTV() {
   } else if (S.phase === 'zoom') {
     var z = S.zm, zi = ZOOMS[z.k];
     var ztitle = z.shown ? esc(zi.n) + '!' : 'What is it? 🔍', zcr = z.shown && zi.cr ? 'Photo: ' + esc(zi.cr) : '';
-    h = '<div class="find"><h2>' + ztitle + '</h2><div class="zoom"><div class="zin" id="zin" style="transform:scale(' + (z.shown ? 1 : z.s) + ');transform-origin:' + z.ox + '% ' + z.oy + '%">' +
-      (zi.img ? '<img src="' + zi.img + '" alt="">' : '<span>' + zi.e + '</span>') + '</div></div><div class="stars"><small class="zcr">' + zcr + '</small> <span style="opacity:.6">' + (z.pos + 1) + ' / ' + ZOOMS.length + '</span></div></div>';
+    h = '<div class="find"><h2>' + ztitle + '</h2><div class="zoom"><div class="zin" id="zin" style="transform:scale(' + zScale(z) + ');transform-origin:' + z.ox + '% ' + z.oy + '%">' +
+      (zi.img ? '<img src="' + zi.img + '" alt="">' : '<span>' + zi.e + '</span>') + '</div></div><div class="stars"><b id="zT" style="font-size:1.4em"></b> <small class="zcr">' + zcr + '</small> <span style="opacity:.6">' + (z.pos + 1) + ' / ' + ZOOMS.length + '</span></div></div>';
     kidKey = 'zoom|' + z.round;
     patch = function () {
       var zin = $('zin');
       if (z.shown) { zin.style.transition = 'transform .7s ease-out'; zin.style.transform = 'scale(1)'; } // snap out from wherever the zoom is
-      st.querySelector('h2').innerHTML = ztitle; st.querySelector('.zcr').innerHTML = zcr;
+      st.querySelector('h2').innerHTML = ztitle; if (z.shown) $('zT').textContent = ''; else zTick(); st.querySelector('.zcr').innerHTML = zcr;
     };
   } else if (S.phase === 'charades') {
     var ch = S.ch, tn = esc(t[ch.turn].name);
@@ -641,10 +653,7 @@ function renderTV() {
   $('tvTitle').textContent = {setup: 'Christmas Party Games', charades: 'Charades', emoji: 'Emoji Riddles', zoom: 'Zoom Out', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
   if (S.phase === 'freeze' && S.fz.frozen) document.body.setAttribute('data-frozen', '1'); else document.body.removeAttribute('data-frozen');
   kidEffects();
-  if (S.phase === 'zoom' && !S.zm.shown) { // fresh round: start the slow zoom-out once the close-up has painted
-    var zin = $('zin');
-    if (zin && !zin.started) { zin.started = true; setTimeout(function () { zin.style.transition = 'transform ' + ZSECS + 's linear'; zin.style.transform = 'scale(1)'; }, 80); }
-  }
+  zTick();
   // Kid holding the TV remote: keep focus on a card or button after the screen redraws.
   if (KIDP[S.phase] && usedRemote && $('gate').className === 'hide') {
     var a = document.activeElement, nx = st.querySelector('[data-focus]');
@@ -927,6 +936,7 @@ function startTV(gesture) {
   }, 5000);
   setInterval(musicTick, 200);
   setInterval(chTick, 250);
+  setInterval(zTick, 100);
 }
 
 function startRemote() {
