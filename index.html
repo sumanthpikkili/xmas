@@ -34,6 +34,7 @@ canvas{position:fixed;left:0;top:0;pointer-events:none;z-index:20}
 #tv header{display:flex;justify-content:space-between;align-items:center}
 #tv header .title{font-size:2.6em}
 [data-phase=setup] #tv header .title{visibility:hidden}
+body:not([data-phase=setup]) .join{display:none}
 .join{background:rgba(255,255,255,.1);border-radius:99px;padding:.4em 1em;display:flex;align-items:center;gap:.6em}
 .code{background:#fff;color:#b71c1c;font-weight:900;letter-spacing:.15em;padding:.05em .45em;border-radius:.3em}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
@@ -128,6 +129,16 @@ body[data-frozen] #tv{background:rgba(129,212,250,.18)}
 .mgrid .tile{height:19vh}
 .mgrid .face{font-size:11vh}
 .mgrid .back{font-size:6vh}
+/* Charades */
+.timer{position:relative;width:46vh;height:46vh;margin:2vh auto}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:8}
+.timer .track{stroke:rgba(255,255,255,.12)}
+.timer .ring{stroke:#ffd54f;stroke-linecap:round;stroke-dasharray:283;transition:stroke-dashoffset .3s linear}
+#chNum{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:16vh;font-weight:900}
+.gotrow{font-size:1.8em}
+.secret{font-size:2em;font-weight:900;text-align:center;background:#fff;color:#0a1a2b;border-radius:14px;padding:.8em .4em;margin:.4em 0 .6em}
+#tvctl .secret{display:none}
 /* ---------- phone ---------- */
 #remote{position:relative;z-index:1;padding:max(1em,env(safe-area-inset-top)) 1em 2em;max-width:30em;margin:0 auto}
 #remote .title{font-size:2.2em;text-align:center;margin:.2em 0 .5em}
@@ -210,6 +221,24 @@ var KIDS = [
   {e: '🐧', n: 'the penguin', pl: 'penguins'}, {e: '🍭', n: 'the lollipop', pl: 'lollipops'}, {e: '🐻', n: 'the teddy bear', pl: 'teddy bears'}, {e: '🚂', n: 'the train', pl: 'trains'},
   {e: '❄️', n: 'the snowflake', pl: 'snowflakes'}, {e: '🎈', n: 'the balloon', pl: 'balloons'}, {e: '🐶', n: 'the puppy', pl: 'puppies'}, {e: '🐱', n: 'the kitty', pl: 'kitties'}
 ];
+// Shadow Guess deck: the kids' pictures plus more with outlines you can tell apart.
+var SHAPES = KIDS.concat([
+  {e: '🐘', n: 'the elephant'}, {e: '🦒', n: 'the giraffe'}, {e: '🐰', n: 'the bunny'}, {e: '🦋', n: 'the butterfly'},
+  {e: '🐢', n: 'the turtle'}, {e: '🐳', n: 'the whale'}, {e: '🦕', n: 'the dinosaur'}, {e: '🦆', n: 'the duck'},
+  {e: '🍌', n: 'the banana'}, {e: '🍦', n: 'the ice cream'}, {e: '🚀', n: 'the rocket'}, {e: '✈️', n: 'the airplane'},
+  {e: '🚲', n: 'the bicycle'}, {e: '🎸', n: 'the guitar'}, {e: '☂️', n: 'the umbrella'}, {e: '🏠', n: 'the house'}
+]);
+// Charades: family-friendly, no film or character names.
+var WORDS_CH = ['Building a snowman', 'Snowball fight', 'Ice skating', 'Sledding', 'Skiing', 'Shovelling snow', 'Wrapping presents', 'Opening presents',
+  'Decorating the tree', 'Hanging stockings', 'Baking cookies', 'Drinking hot chocolate', 'Singing carols', 'Ringing a bell', 'Reindeer', 'Santa Claus',
+  'Elf', 'Penguin', 'Polar bear', 'Snowflake', 'Candy cane', 'Gingerbread man', 'Nutcracker', 'Untangling lights', 'Climbing down a chimney',
+  'Sleigh ride', 'Writing a letter to Santa', 'Leaving milk and cookies', 'New Year countdown', 'Fireworks', 'Turkey dinner', 'Carving the turkey',
+  'Eating too much', 'Falling asleep on the couch', 'Ugly sweater', 'Putting on mittens', 'Scarf', 'Snow angel', 'Icicle', 'Fireplace',
+  'Roasting marshmallows', 'Shopping at the mall', 'Waiting in a long line', 'Delivering presents', 'Toy soldier', 'Teddy bear', 'Slipping on ice',
+  'Shivering in the cold', 'Video call with family', 'Taking a selfie', 'Christmas morning', 'Pulling a Christmas cracker', 'Playing hockey',
+  'Tobogganing', 'Snowmobile', 'Moose', 'Maple syrup', 'Beaver', 'Hide and seek', 'Opening a stuck jar', 'Wearing a paper crown', 'Hugging grandma',
+  'Peeking at presents', 'Brushing snow off the car', 'Making a wish'];
+var CH_SECS = 60;
 var KIDP = {find: 'find', count: 'count', freeze: 'fz', shadow: 'sh', mem: 'mem'}; // kids' games (phase -> state key): big on-screen buttons, no team scoreboard
 var WORDS = ['One', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 var TILE = ['rgba(239,83,80,.35)', 'rgba(102,187,106,.35)', 'rgba(66,165,245,.35)', 'rgba(255,202,40,.35)'];
@@ -221,12 +250,18 @@ function newFind() {
   if (pick[t] === f.last) t = (t + 1) % 4; // never ask for the same thing twice in a row
   f.items = pick; f.target = t; f.last = pick[t]; f.found = false; f.open = [false, false, false, false]; f.round++;
 }
-function randKid(not) { var k; do { k = Math.floor(Math.random() * KIDS.length); } while (k === not); return k; }
-function newShadow() { var h = S.sh; h.k = randKid(h.k); h.shown = false; h.round++; }
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function deck(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return shuffle(a); }
+// Deal from a shuffled deck so nothing repeats until every picture has been shown.
+function newShadow() {
+  var h = S.sh;
+  if (++h.pos >= h.order.length) { h.order = deck(SHAPES.length); h.pos = 0; }
+  h.k = h.order[h.pos]; h.shown = false; h.round++;
+}
 function newMem() {
   var m = S.mem, pool = KIDS.map(function (x, k) { return k; }), cards = [];
   for (var n = 0; n < 6; n++) { var k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; cards.push(k, k); }
-  for (var i = cards.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = cards[i]; cards[i] = cards[j]; cards[j] = x; } // shuffle
+  shuffle(cards);
   m.cards = cards; m.matched = cards.map(function () { return false; }); m.open = []; m.moves = 0; m.done = false; m.round++;
 }
 function newCount() {
@@ -272,7 +307,7 @@ function ctlHTML(st) {
     h += '<div class="box"><h3>Little kids</h3><button class="wide alt" data-c="find">🃏 Find It</button><button class="wide alt" data-c="count">🔢 Count It</button><button class="wide alt" data-c="dance">💃 Freeze Dance</button><button class="wide alt" data-c="shadow">🌑 Shadow Guess</button><button class="wide alt" data-c="mem">🧠 Memory Match</button></div>';
     h += '<div class="box"><h3>Teams game</h3><div class="seg"><button class="ghost" data-c="teams" data-n="2">2</button><button class="ghost" data-c="teams" data-n="3">3</button><button class="ghost" data-c="teams" data-n="4">4</button></div>';
     t.forEach(function (x, i) { h += '<div class="grow">' + dot(i) + '<input data-c="name" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="16"></div>'; });
-    h += '<button class="wide" data-c="start">💲 Price is Right</button></div>';
+    h += '<button class="wide" data-c="start">💲 Price is Right</button><button class="wide" data-c="charades">🎭 Charades</button></div>';
   } else if (st.phase === 'find') {
     var f = st.find, tg = KIDS[f.items[f.target]];
     h += '<div class="box"><h3>Find It · ⭐ ' + f.stars + '</h3><div class="info">' + (f.found ? '🎉 Found ' : 'Where\'s ') + esc(tg.n) + (f.found ? '!' : '?') + '</div><div class="pgrid">' +
@@ -286,13 +321,19 @@ function ctlHTML(st) {
     h += '<div class="box"><h3>Freeze Dance</h3>' + (st.fz.frozen ? '<button class="wide alt" data-c="freeze">💃 Dance again!</button>' : '<button class="wide" data-c="freeze" style="font-size:1.6em">❄️ FREEZE!</button>') + '</div>';
   } else if (st.phase === 'shadow') {
     var sh = st.sh;
-    h += '<div class="box"><h3>Shadow Guess</h3><div class="info">Answer: <b>' + KIDS[sh.k].e + ' ' + esc(KIDS[sh.k].n) + '</b></div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button>' +
+    h += '<div class="box"><h3>Shadow Guess</h3><div class="info">Answer: <b>' + SHAPES[sh.k].e + ' ' + esc(SHAPES[sh.k].n) + ' (' + (sh.pos + 1) + '/' + SHAPES.length + ')' + '</b></div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button>' +
       (sh.shown ? '<button class="alt" data-c="snext">Next ▶</button>' : '<button data-c="sreveal">Reveal ✨</button>') + '</div></div>';
   } else if (st.phase === 'mem') {
     var m = st.mem;
     h += '<div class="box"><h3>Memory Match · ' + m.moves + ' turns</h3><div class="pgrid m">' +
       m.cards.map(function (k, j) { return '<button data-c="mflip" data-i="' + j + '" class="' + (m.matched[j] ? 't' : m.open.indexOf(j) < 0 ? 'o' : '') + '">' + KIDS[k].e + '</button>'; }).join('') +
       '</div><div class="tools"><button class="ghost" data-c="say">🔊 Say again</button><button class="alt" data-c="mnew">New game ▶</button></div></div>';
+  } else if (st.phase === 'charades') {
+    var ch = st.ch, tn = esc(t[ch.turn].name);
+    if (ch.state === 'ready') h += '<div class="box"><h3>Charades</h3><div class="info">' + dot(ch.turn) + ' <b>' + tn + '</b>, your turn!<br><small>Actor: take the phone, keep it hidden, tap Start.</small></div><button class="wide" data-c="chstart">Start ' + CH_SECS + ' seconds ▶</button></div>';
+    else if (ch.state === 'play') h += '<div class="box"><h3>' + tn + ' · <span data-left></span> · got ' + ch.got.length + '</h3><div class="secret">' + esc(WORDS_CH[ch.word]) + '</div>' +
+      '<div class="tools"><button class="ghost" data-c="chskip">Skip ⏭</button><button class="alt" data-c="chgot" style="font-size:1.3em">✅ Got it!</button></div><button class="wide ghost" data-c="chend">End turn</button></div>';
+    else h += '<div class="box"><h3>Time\'s up!</h3><div class="info"><b>' + tn + '</b> got ' + ch.got.length + '</div><button class="wide alt" data-c="chnext">Next team ▶</button></div>';
   } else if (st.phase === 'over') {
     h += '<div class="box"><h3>Game over</h3><button class="wide" data-c="restart">Play again</button></div>';
   } else {
@@ -313,12 +354,13 @@ function ctlHTML(st) {
     h += '</div>';
   }
   h += '<div class="tools"><button class="ghost" data-c="music" data-music="1"></button><button class="ghost" data-c="fs">⛶ TV full screen</button></div>';
-  if (st.phase === 'guess' || st.phase === 'reveal' || st.phase === 'over') h += '<div class="tools" style="margin-top:.5em"><button class="ghost" data-c="lobby">⬅ Back to games</button>' + (st.phase !== 'over' ? '<button class="ghost" data-c="restart" data-confirm="1">New game</button>' : '') + '</div>';
+  if (st.phase === 'guess' || st.phase === 'reveal' || st.phase === 'over' || st.phase === 'charades') h += '<div class="tools" style="margin-top:.5em"><button class="ghost" data-c="lobby">⬅ Back to games</button>' + (st.phase === 'guess' || st.phase === 'reveal' ? '<button class="ghost" data-c="restart" data-confirm="1">New game</button>' : '') + '</div>';
   return h;
 }
 
 function controls(box, st, send) {
-  var key = st.phase + '|' + st.item + '|' + st.teams.length + (KIDP[st.phase] ? JSON.stringify(st[KIDP[st.phase]]) : '');
+  var key = st.phase + '|' + st.item + '|' + st.teams.length + (KIDP[st.phase] ? JSON.stringify(st[KIDP[st.phase]]) : '') +
+    (st.phase === 'charades' ? st.ch.state + st.ch.turn + st.ch.word + st.ch.got.length : '');
   if (box.key !== key) {
     box.key = key;
     box.innerHTML = ctlHTML(st);
@@ -387,7 +429,7 @@ function apply(c) {
     case 'creveal': if (S.phase !== 'count' || S.count.shown) return; S.count.shown = true; break;
     case 'cnext': if (S.phase !== 'count') return; newCount(); break;
     case 'dance': S.phase = 'freeze'; S.fz = {frozen: false}; break;
-    case 'shadow': S.phase = 'shadow'; S.sh = {round: 0, k: -1}; newShadow(); break;
+    case 'shadow': S.phase = 'shadow'; S.sh = {round: 0, pos: -1, order: deck(SHAPES.length)}; newShadow(); break;
     case 'sreveal': if (S.phase !== 'shadow' || S.sh.shown) return; S.sh.shown = true; break;
     case 'snext': if (S.phase !== 'shadow') return; newShadow(); break;
     case 'mem': S.phase = 'mem'; S.mem = {round: 0}; newMem(); break;
@@ -408,18 +450,40 @@ function apply(c) {
     case 'freeze': if (S.phase !== 'freeze') return; S.fz.frozen = !S.fz.frozen; break;
     case 'say': prompt(); return;
     case 'lobby': S.phase = 'setup'; break;
+    case 'charades':
+      S.phase = 'charades';
+      if (!S.ch) S.ch = {turn: 0, order: deck(WORDS_CH.length), pos: -1, got: []};
+      S.ch.state = 'ready'; if (S.ch.turn >= t.length) S.ch.turn = 0; break;
+    case 'chstart': if (S.phase !== 'charades' || S.ch.state !== 'ready') return; S.ch.state = 'play'; S.ch.ends = Date.now() + CH_SECS * 1000; S.ch.got = []; nextWord(); break;
+    case 'chgot': if (S.phase !== 'charades' || S.ch.state !== 'play') return; t[S.ch.turn].score++; S.ch.got.push(WORDS_CH[S.ch.word]); nextWord(); tone(988, 0, 0.12); tone(1319, 0.1, 0.25); break;
+    case 'chskip': if (S.phase !== 'charades' || S.ch.state !== 'play') return; nextWord(); break;
+    case 'chend': if (S.phase !== 'charades' || S.ch.state !== 'play') return; S.ch.state = 'done'; buzz(); if (S.ch.got.length) confetti(); break;
+    case 'chnext': if (S.phase !== 'charades' || S.ch.state !== 'done') return; S.ch.turn = (S.ch.turn + 1) % t.length; S.ch.state = 'ready'; break;
     case 'fs': toggleFullscreen(); return;
     case 'restart': S = newState(); break;
     default: return;
   }
+  if (S.phase === 'charades' && S.ch.state === 'play') S.ch.left = Math.max(0, Math.ceil((S.ch.ends - Date.now()) / 1000)); // phones count down from this
   save(); renderTV(); broadcast();
+}
+function nextWord() { var c = S.ch; if (++c.pos >= c.order.length) { c.order = deck(WORDS_CH.length); c.pos = 0; } c.word = c.order[c.pos]; }
+// TV owns the clock: update the ring a few times a second and end the turn at zero.
+function chTick() {
+  if (!S || S.phase !== 'charades' || S.ch.state !== 'play') return;
+  var left = Math.max(0, Math.ceil((S.ch.ends - Date.now()) / 1000)), n = $('chNum');
+  if (n && n.textContent !== String(left)) {
+    n.textContent = left;
+    $('chRing').style.strokeDashoffset = 283 * (1 - left / CH_SECS);
+    if (left <= 5 && left > 0) tone(660, 0, 0.1);
+  }
+  if (left <= 0) apply({c: 'chend'});
 }
 
 function renderTV() {
   var t = S.teams, it = ITEMS[S.item], h = '', best = -1e9, fig, kidKey = '', patch = null, st = $('stage');
   t.forEach(function (x) { if (x.score > best) best = x.score; });
   $('board').innerHTML = S.phase === 'setup' || KIDP[S.phase] ? '' : t.map(function (x, i) {
-    return '<div class="pill">' + dot(i) + ' ' + esc(x.name) + (S.phase !== 'guess' && x.score === best && best > 0 ? ' ⭐' : '') + '<b>' + x.score + '</b></div>';
+    return '<div class="pill"' + (S.phase === 'charades' && S.ch.turn === i ? ' style="border-color:#ffd54f"' : '') + '>' + dot(i) + ' ' + esc(x.name) + (S.phase !== 'guess' && x.score === best && best > 0 ? ' ⭐' : '') + '<b>' + x.score + '</b></div>';
   }).join('');
   if (S.phase === 'setup') {
     h = '<div class="hero"><div class="title">Christmas<br>Party Games</div><div class="steps">' +
@@ -447,9 +511,9 @@ function renderTV() {
     h = '<div class="find' + (c.shown ? ' shown' : '') + '"><h2>' + (c.shown ? c.n + ' ' + esc(ci.pl) + '!' : 'How many ' + esc(ci.pl) + '?') + '</h2><div class="cgrid">' + items + '</div><div class="stars">' +
       (c.shown ? '<button class="alt" data-c="cnext">Next ▶</button>' : '<button data-c="creveal">Count them! 🔢</button>') + '</div></div>';
   } else if (S.phase === 'shadow') {
-    var sh = S.sh, sk = KIDS[sh.k];
+    var sh = S.sh, sk = SHAPES[sh.k];
     var stitle = sh.shown ? 'It\'s ' + esc(sk.n) + '!' : 'Who\'s hiding? 🤔';
-    var sbtn = sh.shown ? '<button class="alt" data-c="snext">Next ▶</button>' : '<button data-c="sreveal">Reveal ✨</button>';
+    var sbtn = (sh.shown ? '<button class="alt" data-c="snext">Next ▶</button>' : '<button data-c="sreveal">Reveal ✨</button>') + ' <span style="opacity:.6">' + (sh.pos + 1) + ' / ' + SHAPES.length + '</span>';
     h = '<div class="find"><h2>' + stitle + '</h2><div class="shadow' + (sh.shown ? ' lit' : '') + '">' + sk.e + '</div><div class="stars">' + sbtn + '</div></div>';
     kidKey = 'shadow|' + sh.round;
     patch = function () { st.querySelector('.shadow').className = 'shadow lit'; st.querySelector('h2').innerHTML = stitle; st.querySelector('.stars').innerHTML = sbtn; };
@@ -469,6 +533,13 @@ function renderTV() {
   } else if (S.phase === 'freeze') {
     h = S.fz.frozen ? '<div class="fz frozen"><div class="big">❄️ FREEZE! ❄️</div><div class="sub">Don\'t move a muscle!</div><button class="alt" data-c="freeze">💃 Dance again</button></div>'
       : '<div class="fz dance"><div class="big">💃 DANCE! 🕺</div><div class="sub">Dance until the music stops!</div><button data-c="freeze">❄️ Freeze!</button></div>';
+  } else if (S.phase === 'charades') {
+    var ch = S.ch, tn = esc(t[ch.turn].name);
+    if (ch.state === 'ready') h = '<div class="hero"><div class="title" style="font-size:3.5em">🎭 Charades</div><div style="font-size:2.4em;font-weight:900;margin-top:.3em">' + dot(ch.turn) + ' ' + tn + ', you\'re up!</div><div class="hint" style="font-size:1.2em">Actor: grab the phone, keep the word secret, tap Start</div></div>';
+    else if (ch.state === 'play') {
+      var left = Math.max(0, Math.ceil((ch.ends - Date.now()) / 1000));
+      h = '<div class="hero"><div style="font-size:2em;font-weight:900">' + dot(ch.turn) + ' ' + tn + ' acting</div><div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="track"/><circle cx="50" cy="50" r="45" id="chRing" class="ring" style="stroke-dashoffset:' + (283 * (1 - left / CH_SECS)) + '"/></svg><span id="chNum">' + left + '</span></div><div class="gotrow">' + (ch.got.length ? ch.got.map(function () { return '✅'; }).join('') : 'Guess the word!') + '</div></div>';
+    } else h = '<div class="hero"><div class="title" style="font-size:4em">⏰ Time\'s up!</div><div style="font-size:2em;font-weight:900">' + tn + ' got ' + ch.got.length + '</div><div class="results" style="align-items:center">' + ch.got.map(function (w) { return '<div class="res">✅ ' + esc(w) + '</div>'; }).join('') + '</div></div>';
   } else if (S.phase === 'over') {
     h = '<div class="hero"><div class="trophy">🏆</div><div class="title" style="font-size:4.5em">' + t.filter(function (x) { return x.score === best; }).map(function (x) { return esc(x.name); }).join(' & ') + ' win!</div></div>';
   } else {
@@ -503,7 +574,7 @@ function renderTV() {
   if (S.phase === 'guess' && n > prevGuessCount) blip();
   if (S.phase === 'reveal' && prevPhase === 'guess') { if (Object.keys(S.win).length) { fanfare(); confetti(); } else buzz(); }
   if (S.phase === 'over' && prevPhase !== 'over') { fanfare(); confetti(); }
-  $('tvTitle').textContent = {setup: 'Christmas Party Games', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
+  $('tvTitle').textContent = {setup: 'Christmas Party Games', charades: 'Charades', find: 'Find It!', count: 'Count It!', freeze: 'Freeze Dance!', shadow: 'Shadow Guess', mem: 'Memory Match'}[S.phase] || 'Christmas Price is Right';
   if (S.phase === 'freeze' && S.fz.frozen) document.body.setAttribute('data-frozen', '1'); else document.body.removeAttribute('data-frozen');
   kidEffects();
   // Kid holding the TV remote: keep focus on a card or button after the screen redraws.
@@ -553,6 +624,8 @@ function tvPeer() {
 }
 
 // ---------- phone ----------
+var phoneEnds = 0;
+function phoneLeft() { var el = document.querySelector('#ctl [data-left]'); if (el) el.textContent = Math.max(0, Math.ceil((phoneEnds - Date.now()) / 1000)) + 's'; }
 var pp = null, pc = null, snap = null, lastSeen = 0, rtt = 0, tryAt = 0;
 var cid = localStorage.getItem('xmasCid') || Math.random().toString(36).slice(2);
 localStorage.setItem('xmasCid', cid);
@@ -583,7 +656,8 @@ function openConn() {
     if (m.ts) rtt = lastSeen - m.ts;
     snap = m.s;
     pStatus('Connected to TV ' + code + ' · ' + rtt + ' ms', true); $('joinRow').className = 'join-row hide';
-    controls($('ctl'), snap, send);
+    if (snap.phase === 'charades' && snap.ch.state === 'play') phoneEnds = Date.now() + snap.ch.left * 1000;
+    controls($('ctl'), snap, send); phoneLeft();
   });
   c.on('close', function () { if (c === pc) { pc = null; pStatus('Lost the TV. Reconnecting…'); } });
 }
@@ -643,7 +717,7 @@ function kidEffects() {
   } else if (S.phase === 'freeze') {
     if (S.fz.frozen) { stopMusic(); say('Freeze!'); } else if (was) say('Dance!');
   } else if (S.phase === 'shadow') {
-    if (!S.sh.shown) prompt(); else { fanfare(); confetti(); say("It's " + KIDS[S.sh.k].n + '!'); }
+    if (!S.sh.shown) prompt(); else { fanfare(); confetti(); say("It's " + SHAPES[S.sh.k].n + '!'); }
   } else if (S.phase === 'mem') {
     var m = S.mem, wp = was.split('|'), nMatched = m.matched.filter(Boolean).length;
     if (wp[0] !== 'm' + m.round) prompt();
@@ -768,7 +842,9 @@ function startTV(gesture) {
   try { S = JSON.parse(localStorage.getItem('xmasState')); } catch (e) {}
   if (!S || !S.teams || !S.phase) S = newState();
   prevPhase = S.phase; prevGuessCount = Object.keys(S.guesses).length;
-  if (KIDP[S.phase] && !(S[KIDP[S.phase]] && (S.phase !== 'find' || S.find.open))) S.phase = 'setup'; // saved by an older version
+  var ks = S[KIDP[S.phase]];
+  if (KIDP[S.phase] && !(ks && (S.phase !== 'find' || ks.open) && (S.phase !== 'shadow' || ks.order))) S.phase = 'setup'; // saved by an older version
+  if (S.phase === 'charades' && !S.ch) S.phase = 'setup';
   $('tvCode').textContent = code; $('tvUrl').textContent = joinUrl();
   renderTV();
   // Full screen and sound both need a button press on the TV itself; a phone tap doesn't count.
@@ -782,6 +858,7 @@ function startTV(gesture) {
     conns.filter(function (c) { return Date.now() - c.last > 20000; }).forEach(function (c) { c.close(); dropConn(c); });
   }, 5000);
   setInterval(musicTick, 200);
+  setInterval(chTick, 250);
 }
 
 function startRemote() {
@@ -797,6 +874,7 @@ function startRemote() {
   if (!window.Peer) { pStatus('Could not load the connection library. Check internet.'); return; }
   if (code) phoneConnect();
   setInterval(phoneWatch, 4000);
+  setInterval(phoneLeft, 500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tryAt = 0; phoneWatch(); } });
 }
 
