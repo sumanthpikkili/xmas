@@ -235,6 +235,9 @@ function newCount() {
   c.k = k; c.n = 2 + Math.floor(Math.random() * 7); c.shown = false; c.round++; // 2 to 8 things
 }
 
+// "2,97" from a French/European number pad is $2.97, not $297; "1,299" is still a thousands comma.
+function parseGuess(v) { return parseFloat(String(v).replace(/[$\s]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, '')); }
+
 function newState() { return {teams: [{name: NAMES[0], score: 0}, {name: NAMES[1], score: 0}], phase: 'setup', item: 0, guesses: {}, win: {}, music: false}; }
 
 // Closest without going over: +1, within $1 +2. Everyone over: closest wins +1. Ties share. Works in cents to dodge float error.
@@ -251,7 +254,8 @@ function score(guesses, price) {
   function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   var ok = eq(score({0: 10, 1: 15}, 12), {0: 1}) && eq(score({0: 11, 1: 20}, 12), {0: 2}) &&
     eq(score({0: 13, 1: 20}, 12), {0: 1}) && eq(score({0: 10, 1: 10}, 12), {0: 1, 1: 1}) &&
-    eq(score({}, 12), {}) && eq(score({0: 1.99}, 2.99), {0: 2});
+    eq(score({}, 12), {}) && eq(score({0: 1.99}, 2.99), {0: 2}) && eq(score({0: 2.97, 1: 2}, 2.97), {0: 2}) &&
+    parseGuess('2,97') === 2.97 && parseGuess('$1,299') === 1299 && parseGuess(' 4.5 ') === 4.5;
   if (!ok) console.error('score() self-check FAILED');
 })();
 
@@ -358,7 +362,7 @@ function apply(c) {
     case 'start': if (S.phase !== 'setup') return; S.phase = 'guess'; S.item = 0; S.guesses = {}; S.win = {}; t.forEach(function (x) { x.score = 0; }); break;
     case 'guess':
       if (S.phase !== 'guess' || !tm) return;
-      var v = parseFloat(String(c.v).replace(/[$,\s]/g, ''));
+      var v = parseGuess(c.v);
       if (isNaN(v) || v < 0) delete S.guesses[i]; else S.guesses[i] = Math.round(v * 100) / 100;
       break;
     case 'reveal':
